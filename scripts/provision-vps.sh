@@ -237,8 +237,13 @@ install_caddy() {
   render_caddyfile > "${rendered}"
   grep -q "^${SITE_ADDRESS} {" "${rendered}" \
     || fail "Endereço ${CADDYFILE_PLACEHOLDER} não encontrado em ${CADDYFILE_TEMPLATE}."
-  caddy validate --adapter caddyfile --config "${rendered}" >/dev/null 2>&1 \
-    || { caddy validate --adapter caddyfile --config "${rendered}"; fail "Caddyfile gerado é inválido."; }
+  chmod 644 "${rendered}"
+  # Validation opens the log files. Run it as the service user: a log file created by root is
+  # unwritable for the running service, which then fails to start. The chown repairs logs left
+  # by a run that validated as root.
+  chown -R caddy:caddy /var/log/caddy
+  local validate=(runuser -u caddy -- caddy validate --adapter caddyfile --config "${rendered}")
+  "${validate[@]}" >/dev/null 2>&1 || { "${validate[@]}"; fail "Caddyfile gerado é inválido."; }
 
   if ! cmp -s "${rendered}" /etc/caddy/Caddyfile; then
     if [ -f /etc/caddy/Caddyfile ]; then
