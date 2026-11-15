@@ -51,7 +51,7 @@ Execute as etapas em ordem. Nenhuma etapa cria arquivos fora de `archive/<materi
 
 1. Mapeie os PDFs com `inspect` (aceita pastas). A primeira linha de cada página serve só de índice: nunca escreva a partir dela.
 2. Leia o texto completo com `text`, por intervalos de páginas em materiais longos.
-3. O `pdftotext` desmonta fórmulas, tabelas e diagramas. Em toda página com equações, tabelas ou figuras, veja a página como imagem (`preview --dpi 200`, ou a leitura de PDF/imagens do seu ambiente) antes de transcrever qualquer fórmula. Abaixo de ~200 DPI, sinais, índices e expoentes ficam ambíguos.
+3. O `pdftotext` desmonta fórmulas, tabelas e diagramas. Antes de transcrever uma fórmula, veja a página como imagem (`preview --dpi 200`, ou a leitura de PDF/imagens do seu ambiente), a menos que o texto extraído a mostre sem nenhuma ambiguidade (nenhum símbolo faltando, nenhuma fração, índice ou expoente desmontado). Abaixo de ~200 DPI, sinais, índices e expoentes ficam ambíguos. Em materiais longos, gere as prévias por intervalo de páginas (`--pages 5-12`).
 4. Leia notebooks (`.ipynb`) com o comando `notebook`, que mostra células e saídas sem as imagens em base64. Os exemplos, o código resolvido e os gráficos de saída pertencem ao resumo; enunciados de exercício ("complete o código") só entram pelo que ensinam. Outros formatos (`.odt`, `.md`) você lê diretamente.
 
 ### 3.3 Plano dos capítulos
@@ -67,7 +67,7 @@ Antes de escrever, monte um plano nas suas notas de trabalho (não em arquivo do
 
 ### 3.4 Figuras
 
-Extraia só as figuras do plano, com o script da seção 4. Abra cada imagem gerada e confira o recorte (nada cortado, nada sobrando) antes de referenciá-la.
+Extraia só as figuras do plano, com o script da seção 4, depois de criar o `materia.json` (3.1): sem ele, o script recusa o destino. Abra cada imagem gerada e confira o recorte (nada cortado, nada sobrando) antes de referenciá-la.
 
 ### 3.5 Redação
 
@@ -78,7 +78,8 @@ Escreva cada capítulo seguindo a diretriz da seção 2 e o formato da seção 6
 - Explique em prosa o que cada resultado significa e quando usá-lo. Listas servem para enumerar, não para substituir a explicação.
 - Use os exemplos numéricos e os casos do material para mostrar a aplicação dos resultados.
 - Escreva para o estudante, não sobre o processo: não cite "o material", "a apostila" ou "este resumo" no texto. O que foi acrescentado ou ficou de fora vai para o relato ao usuário (3.7).
-- Mantenha a notação do material de origem, inclusive quais símbolos recebem cada rótulo (qual raiz é $s_1$ e qual é $s_2$, por exemplo), e a dos capítulos anteriores da mesma matéria. Se mudar uma definição, reescreva todas as fórmulas que dependem dela. Quando o próprio material for inconsistente (o mesmo símbolo com dois sentidos, ou convenções diferentes entre slides), adote uma convenção, declare-a na primeira vez que o símbolo aparece e relate a inconsistência ao usuário.
+- Mantenha a notação do material de origem, inclusive quais símbolos recebem cada rótulo (qual de duas raízes, grupos ou estados recebe o índice 1, por exemplo), e a dos capítulos anteriores da mesma matéria. Se mudar uma definição, reescreva todas as fórmulas que dependem dela. Quando o próprio material for inconsistente (o mesmo símbolo com dois sentidos, ou convenções diferentes entre slides), adote uma convenção, declare-a na primeira vez que o símbolo aparece e relate a inconsistência ao usuário.
+- Se o material parecer errado, confirme por cálculo (refaça a passagem, teste um caso particular) antes de corrigir. Confirmado o erro, escreva a forma correta e relate ao usuário; se não conseguir confirmar, siga o material e relate a dúvida.
 - Diga cada coisa uma vez: sem frases de enchimento, sem recapitular ao fim das seções e sem conclusão genérica no fim do capítulo.
 - Prefira os recursos do renderizador a imagens quando eles bastam: tabelas Markdown para comparações, `<BlockDiagram>` (skill `block-diagram-generator`) para diagramas de blocos, blocos ` ```mermaid ` para fluxogramas. Alertas (`> [!IMPORTANT]`, `> [!WARNING]`) destacam resultados-chave e armadilhas comuns; use-os com moderação.
 
@@ -88,7 +89,7 @@ Nenhuma dedução ou demonstração do material é descartada: cada uma fica no 
 
 **Fica no texto principal** o desenvolvimento essencial para entender o conteúdo:
 - passos curtos (até ~3 linhas) que mostram de onde o resultado vem e sem os quais ele pareceria arbitrário;
-- manipulações que são a própria técnica que o aluno precisa aplicar (ex.: frações parciais, montar a tabela de Routh, completar quadrados), ensinadas com exemplo.
+- manipulações que são a própria técnica que o aluno precisa aplicar (ex.: completar quadrados, frações parciais, padronizar uma variável aleatória, balancear uma reação química), ensinadas com exemplo.
 
 **Vai para `<Derivation>`** o que o leitor pode pular sem perder o fio:
 - demonstrações de teoremas e propriedades;
@@ -107,7 +108,7 @@ Releia cada capítulo comparando-o com o material antes de validar:
 
 - [ ] Todo tópico do plano de cobertura aparece no texto?
 - [ ] Cada fórmula foi transcrita a partir da página vista como imagem (3.2) e confere com a fonte (sinais, índices, transpostas, constantes) e com as definições do próprio texto?
-- [ ] Cada resultado passa num caso conhecido (ex.: $t = 0$, $t \to \infty$, um valor particular do parâmetro)? Esse teste pega erros de sinal e de notação que a comparação com a fonte não pega.
+- [ ] Cada resultado passa num caso conhecido (ex.: valor inicial ou final, um caso limite, um valor particular de parâmetro) e tem unidades coerentes? Esse teste pega erros de sinal e de notação que a comparação com a fonte não pega.
 - [ ] Algum termo é usado antes de ser definido?
 - [ ] Sobrou introdução, repetição ou recapitulação que possa sair?
 - [ ] Toda dedução do material está no texto (se essencial) ou num `<Derivation>`, e o texto principal se entende sem abrir os blocos?
@@ -121,7 +122,7 @@ Releia cada capítulo comparando-o com o material antes de validar:
 
 ### 3.8 Materiais extensos (subagentes)
 
-Se o ambiente oferece subagentes e o material tem vários arquivos ou mais de ~60 páginas, delegue a redação: um subagente por capítulo. Sem subagentes, execute o mesmo roteiro em sequência.
+Se o material tem vários arquivos ou mais de ~60 páginas e o ambiente permite usar subagentes nesta tarefa (respeite as regras dele: algumas configurações só permitem quando o usuário pede), delegue a redação: um subagente por capítulo. Caso contrário, execute o mesmo roteiro em sequência, um capítulo por vez, relendo o plano (3.3) antes de começar cada um.
 
 1. O agente principal executa 3.1 a 3.3. O plano fixa, para cada capítulo: arquivo (`NN-slug.mdx`), `chapter`/`order`, título, seções com fontes e páginas, figuras previstas e convenções de notação comuns.
 2. Preencha os campos entre `< >` e envie o texto abaixo pela ferramenta de subagentes do seu ambiente:
@@ -194,11 +195,18 @@ Regras que o script impõe (e que explicam suas mensagens de erro):
 
 ## 5. Critério de Relevância para Imagens
 
-Extraia imagens apenas se forem essenciais para a compreensão do conteúdo.
+Extraia uma figura quando a informação dela está na forma visual e se perderia numa descrição em texto. O teste: o estudante entenderia o mesmo com uma frase no lugar da figura? Se não, extraia.
 
-* **O QUE EXTRAIR:** Diagramas esquemáticos de sistemas, circuitos elétricos/lógicos, gráficos de resposta em frequência, curvas características, espectros de sinais, desenhos de transdutores/sensores e tabelas gráficas inviáveis em texto.
-* **O QUE NÃO EXTRAIR:** Slides puramente textuais, capas de apresentação, logotipos institucionais, fotos decorativas, ilustrações abstratas ou qualquer elemento não técnico.
-* **O QUE RECRIAR EM VEZ DE EXTRAIR:** tabelas de texto (tabela Markdown), equações (KaTeX), diagramas de blocos que um preset do `<BlockDiagram>` representa e fluxogramas simples (Mermaid). Diagramas que nenhum preset cobre são extraídos como imagem.
+* **O QUE EXTRAIR:** figuras que ensinam, em qualquer área. Por exemplo:
+  * diagramas e esquemas: estruturas, arquiteturas, fluxos de processo, mecanismos, circuitos, ciclos;
+  * gráficos: curvas, comportamento no tempo ou no espaço, resultados experimentais, distribuições, comparações;
+  * ilustrações técnicas ou científicas: anatomia, estruturas moleculares, montagens experimentais, cortes e vistas;
+  * mapas, ábacos, cartas e nomogramas usados como ferramenta de leitura ou de cálculo;
+  * tabelas cuja organização visual carrega informação e não cabe numa tabela Markdown.
+
+  Um gráfico que mostra a forma de um comportamento não é substituído por descrição em texto; uma tabela de valores pode acompanhá-lo, não substituí-lo.
+* **O QUE NÃO EXTRAIR:** slides só com texto, capas, logotipos, fotos e ilustrações decorativas, e fotos que apenas mostram a aparência de um objeto sem ensinar algo sobre ele.
+* **O QUE RECRIAR EM VEZ DE EXTRAIR:** tabelas de texto (tabela Markdown), equações (KaTeX), código (bloco com a linguagem indicada), diagramas de blocos que um preset do `<BlockDiagram>` representa e fluxogramas, diagramas de sequência ou de estados simples (Mermaid). Figuras que esses recursos não reproduzem fielmente são extraídas como imagem.
 
 ## 6. Formato de Saída (Frontmatter e MDX)
 
