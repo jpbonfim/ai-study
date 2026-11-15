@@ -3,7 +3,7 @@
 extract_question.py
 Utilitário para extração estruturada de questões (múltipla escolha e dissertativas abertas)
 e recorte de figuras com margem de segurança para fórmulas matemáticas em provas e testes.
-Usado pela Skill explain-question do Antigravity CLI.
+Usado pela skill explain-question.
 """
 
 import argparse

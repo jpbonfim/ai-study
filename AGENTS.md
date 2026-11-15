@@ -18,11 +18,11 @@ O deploy gera uma release localmente e a ativa na VPS (`scripts/deploy.sh`); um 
 
 ## Skills
 
-Os fluxos de geração de conteúdo ficam em `.agents/skills/<skill>/SKILL.md` (`question-study-generator`, `summary-study-generator`, `explain-question`, `block-diagram-generator`). Ao executar uma tarefa desses domínios, leia e siga o `SKILL.md` correspondente. As regras comuns a todas as skills estão em `.agents/skills/_shared/references/common-rules.md`.
+Os fluxos de geração de conteúdo ficam em `.agents/skills/<skill>/SKILL.md` (`question-study-generator`, `summary-study-generator`, `explain-question`, `block-diagram-generator`). Ao executar uma tarefa desses domínios, leia e siga o `SKILL.md` correspondente. As regras comuns a todas as skills estão em `.agents/skills/_shared/references/common-rules.md`. Valide todo documento gerado com `npx tsx .agents/skills/_shared/scripts/validate_docs.ts archive/<materia>`.
 
 ## 1. Proibição de Arquivos Temporários na Raiz
 - **Proibido criar arquivos soltos na raiz (`.`):** É terminantemente proibido criar scripts descartáveis (`.py`, `.sh`, `.js`), arquivos intermediários (`.json`, `.txt`), imagens intermediárias (`.png`, `.jpg`) ou qualquer rascunho na raiz do projeto.
-- **Uso de scripts oficiais:** Para extração de questões e recorte de imagens de PDFs, utilize exclusivamente o utilitário oficial `.agents/skills/explain-question/scripts/extract_question.py`. Não crie scripts pontuais ad-hoc soltos na raiz.
+- **Uso de scripts oficiais:** Para ler PDFs e recortar imagens, utilize exclusivamente o utilitário oficial da skill em execução: `.agents/skills/explain-question/scripts/extract_question.py` para questões e `.agents/skills/summary-study-generator/scripts/extract_material_images.py` para resumos. Não crie scripts pontuais ad-hoc soltos na raiz.
 
 ## 2. Limpeza Obrigatória (Mandatory Cleanup)
 - Se durante a resolução de uma tarefa for indispensável criar scripts temporários de depuração ou recorte, eles **DEVEM ser obrigatoriamente deletados (`rm`) antes de concluir o turno ou enviar a mensagem de conclusão ao agente pai**.

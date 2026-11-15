@@ -6,6 +6,8 @@ description: >-
 
 # Skill: Gerador de Cadernos Teóricos e Estudo por Questões (`question-study-generator`)
 
+> Leia e siga `.agents/skills/_shared/references/common-rules.md` para regras de KaTeX, destino de arquivos, validação e higiene de workspace.
+
 ## 1. Regra de Tags (Obrigatória)
 
 Todos os conteúdos e questões resolvidas são organizados por tags de avaliação (ex: `teste-1`, `p1`, `prova-2`).
@@ -30,44 +32,59 @@ Ao redigir os cadernos teóricos, siga rigorosamente esta diretriz:
 >
 > **Não perca tempo com introduções, vá direto para a teoria.**
 >
-> **Faça um texto detalhado explicando todos os tópicos, não tenha medo de textos longos, o importante é passar todos os conteúdos de maneira compreensível!"**
+> **Faça um texto detalhado explicando todos os tópicos, não tenha medo de textos longos, o importante é passar todos os conteúdos de maneira compreensível! (Entretanto, não seja prolixo!)"**
 
 ## 3. Workflow
 
 Siga rigorosamente estes passos ao usar a skill:
 1. **Pedir tag:** Confirme com o usuário a tag de avaliação antes de iniciar.
-2. **Inspecionar PDF:** Inspecione os materiais de origem para mapear o volume de questões.
-3. **Lançar subagentes:** Paralelize a resolução de provas usando subagentes com a tag correta.
-4. **Consolidar resumo:** Após o retorno dos subagentes, redija o caderno teórico seguindo a diretriz de escrita acima.
-5. **Validar:** Revise a compilação e referências (imagens, QuestionCards).
+2. **Levantar o acervo:** Garanta que `archive/<materia>/materia.json` existe (formato em `common-rules.md` §4). Liste as questões já existentes em `archive/<materia>/questoes/` (pelo `id`) para não resolver de novo a mesma prova, e os cadernos em `archive/<materia>/resumos/` para continuar a numeração (`chapter`/`order`) e não duplicar tópicos.
+3. **Inspecionar PDF:** Inspecione os materiais de origem para mapear o volume de questões.
+4. **Resolver as questões:** Delegue a resolução a subagentes conforme a seção 4 (ou execute o mesmo roteiro em sequência).
+5. **Consolidar resumo:** Após o retorno dos subagentes, redija o caderno teórico seguindo a diretriz de escrita acima.
+6. **Revisar:** Releia o caderno conferindo se a teoria cobre tudo o que as questões resolvidas usam, se cada fórmula confere com as resoluções e se cada `<QuestionCard>` aparece logo após a teoria que ele exercita.
+7. **Validar:** Rode `npx tsx .agents/skills/_shared/scripts/validate_docs.ts archive/<materia>` e corrija todos os erros (ids de `<QuestionCard>`/`relatedQuestions`, âncoras de seção, KaTeX, imagens). Depois rode `npm run validate:archive`.
 
 ## 4. Orquestração de Subagentes
 
-Quando houver múltiplas avaliações ou muitas questões, use a ferramenta `invoke_subagent` para paralelizar a resolução. 
+Quando houver várias avaliações ou muitas questões e o ambiente oferecer subagentes, delegue a resolução: um subagente por avaliação (divida avaliações longas em blocos de questões). Sem subagentes, execute o mesmo roteiro em sequência.
 
-### Padrão Genérico de Invocação
+### 4.1 Preparação (agente principal)
 
-Use este modelo para lançar os subagentes:
+Antes de delegar, defina para cada subagente:
 
-```json
-{
-  "Subagents": [
-    {
-      "TypeName": "self",
-      "Role": "Resolvedor <prova>",
-      "Prompt": "Utilize a skill explain-question para inspecionar, recortar imagens e resolver as questões de 'material/provas/<prova>.pdf'. Explique a teoria (<Theory>) e resolva passo a passo (<Resolution>). Adicione a tag no frontmatter: tags: ['<tag>']. Salve cada questão em 'archive/<materia>/questoes/<prova>-qX.mdx'. Recorte figuras para 'archive/<materia>/questoes/<nome_figura>.png' e referencie com 'image: \"./<nome_figura>.png\"'. NUNCA salve em 'apps/' ou 'packages/'. Limpe rascunhos. Responda com os IDs das questões criadas e seus tópicos."
-    }
-  ]
-}
+- **Fonte:** caminho exato do arquivo da avaliação, como está no disco (não presuma pastas ou nomes padronizados), e as questões ou páginas que lhe cabem.
+- **Identificação:** nome da avaliação (`exam`) e ano (`year`) lidos do próprio documento, e o padrão de id `<avaliacao>-<ano>-q<N>` (ex.: `p1-2024-q3`). Confira os ids já existentes em `archive/<materia>/questoes/` para não haver colisão.
+- **Tópicos:** os `topic`/`topicSlug` já usados na matéria, para que questões do mesmo assunto fiquem agrupadas.
+
+### 4.2 Modelo de prompt
+
+Preencha os campos entre `< >` e envie o texto abaixo pela ferramenta de subagentes do seu ambiente:
+
+```text
+Leia e siga .agents/skills/explain-question/SKILL.md e as regras comuns que ela referencia.
+
+Tarefa: resolver as questões <todas | 1 a 4 | páginas 2-5> de <caminho/do/arquivo.pdf>.
+Matéria: <materia>  |  Tag: <tag>  |  Avaliação (exam): <P1>  |  Ano (year): <2024>
+Ids e arquivos: <p1-2024>-q<N>, salvos em archive/<materia>/questoes/<id>.mdx
+Figuras: archive/<materia>/questoes/<id>-<descricao>.png, referenciadas como "./<id>-<descricao>.png"
+Tópicos já usados na matéria (reutilize quando couber): <topic (topicSlug); ...>
+
+Restrições:
+- Crie apenas os arquivos dessas questões e as figuras delas; não altere outros arquivos.
+- Arquivos intermediários vão para um diretório temporário fora do repositório e são apagados ao final.
+- Antes de responder, rode npx tsx .agents/skills/_shared/scripts/validate_docs.ts nos arquivos criados e corrija os erros.
+
+Responda, para cada questão: id, arquivo, topic, conceitos e fórmulas usados na resolução,
+resposta final e dúvidas (enunciado ilegível, gabarito incerto, figura não recortada).
 ```
 
-### Regras de Execução
+### 4.3 Execução e consolidação
 
-1. **Sem Polling:** Após lançar os subagentes, não faça polling. Pare de chamar ferramentas e aguarde as mensagens do sistema.
-2. **Delegação:** Cada subagente deve usar a skill `explain-question` para inspecionar o PDF, recortar figuras preservando contexto, estruturar a resolução (`<Theory>` e `<Resolution>`) e inserir a tag no frontmatter.
-3. **Higiene:** Delete qualquer script temporário de extração de imagens (`crop_*.py`) antes de finalizar.
-4. **Consolidação:** O agente principal coleta os IDs das questões criadas pelos subagentes e redige o caderno teórico (`archive/<materia>/resumos/<slug>.mdx`) garantindo que a teoria cubra todas as questões resolvidas. Adicione todos os IDs em `relatedQuestions` no frontmatter do resumo.
-5. **Inserção de QuestionCard:** Insira o componente `<QuestionCard id="<id-da-questao>" />` diretamente no meio da teoria do resumo (logo após a explicação correspondente ao tópico da questão).
+1. **Espera:** após lançar os subagentes, aguarde os resultados da forma que seu ambiente os entrega, sem consultar o estado deles em laço.
+2. **Conferência:** confirme que cada questão relatada existe e passou no validador, e repasse ao usuário as dúvidas relatadas.
+3. **Caderno teórico:** a partir dos conceitos e fórmulas relatados, redija o caderno (`archive/<materia>/resumos/<slug>.mdx`) garantindo que a teoria cubra tudo o que as resoluções usam. Liste todos os ids em `relatedQuestions`.
+4. **QuestionCard:** insira `<QuestionCard id="<id-da-questao>" />` logo após a explicação do tópico que a questão exercita.
 
 ## 5. Formato de Saída — Resumo Teórico
 
@@ -112,7 +129,3 @@ sections:
 
 <QuestionCard id="<id-questao-2>" />
 ```
-
-## 6. Referência a Regras Comuns
-
-> Leia e siga `.agents/skills/_shared/references/common-rules.md` para diretrizes de ouro sobre redação teórica, uso de KaTeX, destino correto de arquivos e higiene obrigatória do workspace.

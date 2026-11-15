@@ -104,22 +104,22 @@ Use o script `.agents/skills/explain-question/scripts/extract_question.py` para 
 Comandos:
 ```bash
 # 1. Inspecionar questões e detectar automaticamente tipo (múltipla escolha vs dissertativa)
-python3 .agents/skills/explain-question/scripts/extract_question.py inspect material/testes/teste-1-2024.pdf
+python3 .agents/skills/explain-question/scripts/extract_question.py inspect <arquivo.pdf>
 
 # 2. Forçar interpretação como dissertativa aberta
-python3 .agents/skills/explain-question/scripts/extract_question.py inspect material/provas/p1-2023.pdf --type discursiva
+python3 .agents/skills/explain-question/scripts/extract_question.py inspect <arquivo.pdf> --type discursiva
 
 # 3. Renderizar páginas em PNG para recorte de figuras e diagramas esquemáticos
-python3 .agents/skills/explain-question/scripts/extract_question.py render-pages material/testes/teste-1-2024.pdf --outdir archive/<materia>/questoes
+python3 .agents/skills/explain-question/scripts/extract_question.py render-pages <arquivo.pdf> --outdir archive/<materia>/questoes
 
 # 4. Recortar figura preservando fórmulas superiores e contexto matemático
-python3 .agents/skills/explain-question/scripts/extract_question.py crop-figure material/testes/teste-1-2024.pdf --out archive/<materia>/questoes/sistema-amostragem-figura1.png --page 1 --top 770 --bottom 1540 --padding 25
+python3 .agents/skills/explain-question/scripts/extract_question.py crop-figure <arquivo.pdf> --out archive/<materia>/questoes/sistema-amostragem-figura1.png --page 1 --top 770 --bottom 1540 --padding 25
 
 # 5. Exportar estrutura completa das questões em JSON
-python3 .agents/skills/explain-question/scripts/extract_question.py dump-json material/testes/teste-1-2024.pdf -o questoes.json
+python3 .agents/skills/explain-question/scripts/extract_question.py dump-json <arquivo.pdf> -o <diretorio-temporario>/questoes.json
 
 # 6. Gerar esqueletos .mdx prontos em archive/<materia>/questoes/
-python3 .agents/skills/explain-question/scripts/extract_question.py scaffold material/testes/teste-1-2024.pdf --materia <materia>
+python3 .agents/skills/explain-question/scripts/extract_question.py scaffold <arquivo.pdf> --materia <materia>
 ```
 
 **Regras de Recorte de Figuras:**
