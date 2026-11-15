@@ -6,6 +6,7 @@ import { checkMath } from './math-checks';
 import {
   checkChapterStructure,
   checkCommonFrontmatter,
+  checkDerivations,
   checkMdxSyntax,
   checkQuestionStructure,
   checkScaffoldLeftovers,
@@ -33,6 +34,7 @@ function checkDocument(doc: StudyDocument, subject: Subject): Finding[] {
     ...(doc.kind === 'chapter' ? checkChapterStructure(doc, masked, subject) : checkQuestionStructure(masked)),
     ...checkMath(doc, masked),
     ...checkMdxSyntax(doc, masked),
+    ...checkDerivations(doc, masked),
     ...checkImages(doc, imageRefs(doc, masked)),
   ];
 }

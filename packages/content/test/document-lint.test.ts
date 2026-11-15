@@ -185,6 +185,16 @@ describe('lintStudyDocuments: chapter structure', () => {
     ]);
   });
 
+  it('warns about section ids that are not ASCII kebab-case', () => {
+    const file = write(
+      'pds/resumos/materia/01-cap.mdx',
+      chapter('<div id="redução-de-malhas"></div>\n\n## 1.2 B', '  - id: "redução-de-malhas"\n    title: "1.2 B"'),
+    );
+    expect(messages(findingsFor(file))).toEqual([
+      'aviso: id de seção "redução-de-malhas" fora do padrão: use letras minúsculas sem acento, números e hífens (ex.: sec-1-2-routh)',
+    ]);
+  });
+
   it('reports QuestionCard and relatedQuestions ids that do not exist', () => {
     write('pds/questoes/q1.mdx', question('q1'));
     const file = write(
@@ -277,6 +287,18 @@ describe('lintStudyDocuments: images', () => {
     ]);
   });
 
+  it('reads alt texts with brackets, so their images are checked and counted as referenced', () => {
+    write('pds/resumos/materia/ch01-curva.png', png(10));
+    const file = write(
+      'pds/resumos/materia/01-cap.mdx',
+      chapter('![Curva para [a] e b](./ch01-curva.png)\n\n![Falta [z]](./ausente.png)'),
+    );
+    expect(messages(findingsFor(file))).toEqual([
+      `erro@${lineOf(file, 'ausente.png')}: imagem não encontrada: ./ausente.png`,
+    ]);
+    expect(findingsFor(path.dirname(file), [file])).toEqual([]);
+  });
+
   it('reports images that no document of the folder references', () => {
     write('pds/resumos/materia/ch01-usada.png', png(10));
     write('pds/resumos/materia/sobra.png', png(10));
@@ -328,5 +350,41 @@ describe('collectDocuments', () => {
 
   it('throws on paths that do not exist', () => {
     expect(() => collectDocuments([path.join(archive, 'nada')])).toThrow(/caminho não encontrado/);
+  });
+});
+
+describe('lintStudyDocuments: <Derivation>', () => {
+  it('accepts well-formed, titled blocks', () => {
+    const file = write(
+      'pds/resumos/materia/01-cap.mdx',
+      chapter('Resultado.\n<Derivation title="Dedução de $y$ para $x > 0$">\nPasso.\n</Derivation>\nTexto.'),
+    );
+    expect(findingsFor(file)).toEqual([]);
+  });
+
+  it('reports tags off their own line, nesting, unmatched tags, missing titles and empty blocks', () => {
+    const file = write(
+      'pds/resumos/materia/01-cap.mdx',
+      chapter(
+        [
+          'Texto <Derivation title="inline"> aqui.',
+          '<Derivation>',
+          '<Derivation title="aninhada">',
+          '</Derivation>',
+          '</Derivation>',
+          '<Derivation title="vazia">',
+          '</Derivation>',
+          '<Derivation title="aberta">',
+        ].join('\n'),
+      ),
+    );
+    expect(messages(findingsFor(file))).toEqual([
+      `erro@${lineOf(file, 'inline')}: <Derivation> deve ficar sozinha na linha; senão o bloco não vira seção recolhível`,
+      `aviso@${lineOf(file, '<Derivation>')}: <Derivation> sem title: descreva o que é deduzido (ex.: title="Dedução de H(z)")`,
+      `erro@${lineOf(file, 'aninhada')}: <Derivation> dentro de outra <Derivation>: blocos não podem ser aninhados`,
+      `erro@${lineOf(file, 'aninhada') + 2}: </Derivation> sem <Derivation> correspondente`,
+      `aviso@${lineOf(file, 'vazia')}: <Derivation> vazia`,
+      `erro@${lineOf(file, 'aberta')}: <Derivation> aberta sem </Derivation>`,
+    ]);
   });
 });

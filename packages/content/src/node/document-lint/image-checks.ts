@@ -8,6 +8,9 @@ const KEBAB_CASE_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+$/;
 export const MAX_IMAGE_BYTES = 1024 * 1024;
 export const MAX_IMAGE_WIDTH = 2000;
 
+/** `![alt](src "title")`; like markdown, the alt text may contain balanced brackets (one level). */
+const MARKDOWN_IMAGE = /!\[((?:[^[\]]|\[[^[\]]*\])*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
+
 export interface ImageRef {
   src: string;
   /** Alt text of body images; frontmatter images (questions) carry a caption instead. */
@@ -19,7 +22,7 @@ export interface ImageRef {
 
 export function imageRefs(doc: StudyDocument, masked: string): ImageRef[] {
   const refs: ImageRef[] = [];
-  for (const m of masked.matchAll(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
+  for (const m of masked.matchAll(MARKDOWN_IMAGE)) {
     refs.push({ src: m[2] ?? '', alt: m[1] ?? '', offset: m.index, inFrontmatter: false });
   }
   for (const m of masked.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/g)) {
