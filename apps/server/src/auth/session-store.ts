@@ -5,11 +5,20 @@ import { sessions, users } from '../db/schema';
 import { type PublicUser, toPublicUser } from '../users/user-repository';
 
 export interface CreatedSession {
+  /** The token handed to the client (cookie or Bearer); never stored. */
   sessionId: string;
   expiresAt: Date;
 }
 
-/** Server-side sessions persisted in SQLite; the id travels in the `session_id` cookie. */
+/**
+ * The database keeps only a hash of each token, so whoever reads it (or one of its backups) cannot
+ * reuse the sessions it lists. SHA-256 is enough here: tokens are random, not guessable passwords.
+ */
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+/** Server-side sessions persisted in SQLite; the token travels in the `session_id` cookie. */
 export class SessionStore {
   constructor(
     private readonly db: AppDatabase,
@@ -22,11 +31,11 @@ export class SessionStore {
   }
 
   create(userId: number, ipAddress: string | null, userAgent: string | null): CreatedSession {
-    const sessionId = crypto.randomUUID();
+    const sessionId = crypto.randomBytes(32).toString('base64url');
     const expiresAt = new Date(this.now() + this.maxAgeMs);
     this.db
       .insert(sessions)
-      .values({ id: sessionId, userId, ipAddress, userAgent, expiresAt: expiresAt.toISOString() })
+      .values({ id: hashToken(sessionId), userId, ipAddress, userAgent, expiresAt: expiresAt.toISOString() })
       .run();
     return { sessionId, expiresAt };
   }
@@ -38,7 +47,7 @@ export class SessionStore {
       .select({ expiresAt: sessions.expiresAt, user: users })
       .from(sessions)
       .innerJoin(users, eq(sessions.userId, users.id))
-      .where(eq(sessions.id, sessionId))
+      .where(eq(sessions.id, hashToken(sessionId)))
       .get();
     if (!row) return null;
     if (this.now() > new Date(row.expiresAt).getTime()) {
@@ -49,7 +58,10 @@ export class SessionStore {
   }
 
   delete(sessionId: string): void {
-    this.db.delete(sessions).where(eq(sessions.id, sessionId)).run();
+    this.db
+      .delete(sessions)
+      .where(eq(sessions.id, hashToken(sessionId)))
+      .run();
   }
 
   deleteAllForUser(userId: number): void {

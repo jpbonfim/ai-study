@@ -67,4 +67,22 @@ export const MIGRATIONS: Migration[] = [
     name: '0001_drop_compiled_mdx_cache',
     sql: 'DROP TABLE IF EXISTS compiled_mdx_cache;',
   },
+  {
+    // sessions.id now holds the SHA-256 of the cookie token, not the token itself. Existing rows
+    // hold raw tokens that can no longer be matched, so everyone signs in again once.
+    name: '0002_hash_session_ids',
+    sql: 'DELETE FROM sessions;',
+  },
+  {
+    // Failed logins per client IP, so the rate limit survives restarts.
+    name: '0003_login_attempts',
+    sql: `
+      CREATE TABLE IF NOT EXISTS login_attempts (
+        client_key TEXT PRIMARY KEY,
+        failures INTEGER NOT NULL,
+        first_failure_at INTEGER NOT NULL,
+        blocked_until INTEGER
+      );
+    `,
+  },
 ];

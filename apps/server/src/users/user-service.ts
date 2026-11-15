@@ -1,5 +1,5 @@
 import type { ArchiveStore } from '../archive/archive-store';
-import { hashPassword, verifyPassword } from '../auth/passwords';
+import { hashPassword, rejectUnknownUser, verifyPassword } from '../auth/passwords';
 import type { SessionStore } from '../auth/session-store';
 import { type PublicUser, type Role, toPublicUser, type UserRepository } from './user-repository';
 
@@ -7,7 +7,8 @@ import { type PublicUser, type Role, toPublicUser, type UserRepository } from '.
 export class UserRuleError extends Error {}
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
-const MIN_PASSWORD_LENGTH = 6;
+/** Also enforced by the admin forms (apps/web AdminPage) and for ADMIN_PASSWORD on deploy. */
+export const MIN_PASSWORD_LENGTH = 12;
 
 /** Account lifecycle rules: validation, archive folders and session invalidation. */
 export class UserService {
@@ -21,7 +22,11 @@ export class UserService {
     const clean = username.trim();
     if (!clean || !password) return null;
     const row = this.users.findByUsername(clean);
-    if (!row || !(await verifyPassword(password, row.passwordHash))) return null;
+    if (!row) {
+      await rejectUnknownUser(password);
+      return null;
+    }
+    if (!(await verifyPassword(password, row.passwordHash))) return null;
     return toPublicUser(row);
   }
 
@@ -43,7 +48,7 @@ export class UserService {
     }
     if (!displayName) throw new UserRuleError('Nome de exibição é obrigatório.');
     if (!input.password || input.password.length < MIN_PASSWORD_LENGTH) {
-      throw new UserRuleError('A senha deve ter pelo menos 6 caracteres.');
+      throw new UserRuleError(`A senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
     }
     if (this.users.findByUsername(username)) throw new UserRuleError(`O usuário "${username}" já está cadastrado.`);
 
@@ -67,7 +72,7 @@ export class UserService {
   /** Changes the password and signs the user out everywhere. */
   async changePassword(id: number, newPassword: string): Promise<void> {
     if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
-      throw new UserRuleError('A nova senha deve ter pelo menos 6 caracteres.');
+      throw new UserRuleError(`A nova senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
     }
     this.users.updatePasswordHash(id, await hashPassword(newPassword));
     this.sessions.deleteAllForUser(id);

@@ -182,7 +182,7 @@ test('admin: owner and beneficiary must differ (D3); alerts go away (D5)', async
   await page.click('#open-create-user-modal');
   await page.fill('#form-create-user input[name="username"]', username);
   await page.fill('#form-create-user input[name="displayName"]', 'Alerta');
-  await page.fill('#form-create-user input[name="password"]', 'senha123');
+  await page.fill('#form-create-user input[name="password"]', 'senha-do-aluno');
   await page.locator('#form-create-user button[type="submit"]').click();
   await expect(page.locator('#admin-alert')).toBeVisible();
   await expect(page.locator('#admin-alert')).toBeHidden({ timeout: 7000 });

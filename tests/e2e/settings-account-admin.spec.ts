@@ -66,7 +66,7 @@ test('admin: create, change password and delete a user', async ({ page }) => {
   await page.click('#open-create-user-modal');
   await page.fill('#form-create-user input[name="username"]', username);
   await page.fill('#form-create-user input[name="displayName"]', 'Usuário E2E');
-  await page.fill('#form-create-user input[name="password"]', 'senha123');
+  await page.fill('#form-create-user input[name="password"]', 'senha-do-aluno');
   await page.locator('#form-create-user button[type="submit"]').click();
   await expect(page.locator('#admin-alert')).toContainText(`Usuário "${username}" criado com sucesso!`);
   const row = page.locator('#users-table-body tr', { hasText: username });
@@ -74,7 +74,7 @@ test('admin: create, change password and delete a user', async ({ page }) => {
 
   await row.getByText('Senha').click();
   await expect(page.locator('#password-modal-subtitle')).toHaveText(`Defina a nova senha para o usuário @${username}`);
-  await page.fill('#new-password-input', 'outrasenha');
+  await page.fill('#new-password-input', 'outra-senha-do-aluno');
   await page.locator('#form-change-password button[type="submit"]').click();
   await expect(page.locator('#admin-alert')).toContainText('Senha atualizada com sucesso!');
 

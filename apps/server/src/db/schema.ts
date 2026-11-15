@@ -5,6 +5,7 @@ import { index, integer, sqliteTable, text, unique } from 'drizzle-orm/sqlite-co
  * Mirrors the schema created by the previous version of the site, so existing databases are
  * adopted as-is by the first migration. Timestamps are SQLite `CURRENT_TIMESTAMP` strings
  * (`YYYY-MM-DD HH:MM:SS`, UTC); `sessions.expires_at` is an ISO-8601 string.
+ * `sessions.id` is the SHA-256 (hex) of the session token, which only the client holds.
  */
 
 const createdAt = () => text('created_at').default(sql`CURRENT_TIMESTAMP`);
@@ -78,6 +79,14 @@ export const activityLogs = sqliteTable(
     index('idx_logs_created').on(t.createdAt),
   ],
 );
+
+/** Login rate limit state per client key (IP); times are epoch milliseconds. */
+export const loginAttempts = sqliteTable('login_attempts', {
+  clientKey: text('client_key').primaryKey(),
+  failures: integer('failures').notNull(),
+  firstFailureAt: integer('first_failure_at').notNull(),
+  blockedUntil: integer('blocked_until'),
+});
 
 export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;

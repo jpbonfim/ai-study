@@ -19,7 +19,10 @@ const { app, services } = createApp(config, database.db);
 await services.users.ensureInitialAdmin(config.initialAdmin);
 
 const HOUR = 60 * 60 * 1000;
-const purgeSessions = () => services.sessions.purgeExpired();
+const purgeSessions = () => {
+  services.sessions.purgeExpired();
+  services.rateLimiter.purgeExpired();
+};
 const purgeLogs = () => services.activity.purgeOlderThan(config.logRetentionDays);
 purgeSessions();
 purgeLogs();

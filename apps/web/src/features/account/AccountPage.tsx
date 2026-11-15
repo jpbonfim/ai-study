@@ -146,12 +146,15 @@ export function AccountPage({ session }: { session: SessionInfo }) {
                 <span>Painel Admin</span>
               </Link>
             )}
-            <a
-              href="/api/logout"
-              className="sans-ui px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors"
-            >
-              Sair da Sessão
-            </a>
+            {/* A native form POST: the server ends the session and redirects to /login. */}
+            <form method="post" action="/api/logout">
+              <button
+                type="submit"
+                className="sans-ui px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors"
+              >
+                Sair da Sessão
+              </button>
+            </form>
           </div>
         </div>
 
