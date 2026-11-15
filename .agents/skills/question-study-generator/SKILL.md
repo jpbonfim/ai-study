@@ -43,7 +43,7 @@ Siga rigorosamente estes passos ao usar a skill:
 4. **Resolver as questões:** Delegue a resolução a subagentes conforme a seção 4 (ou execute o mesmo roteiro em sequência).
 5. **Consolidar resumo:** Após o retorno dos subagentes, redija o caderno teórico seguindo a diretriz de escrita acima.
 6. **Revisar:** Releia o caderno conferindo se a teoria cobre tudo o que as questões resolvidas usam, se cada fórmula confere com as resoluções e se cada `<QuestionCard>` aparece logo após a teoria que ele exercita.
-7. **Validar:** Rode `npx tsx .agents/skills/_shared/scripts/validate_docs.ts archive/<materia>` e corrija todos os erros (ids de `<QuestionCard>`/`relatedQuestions`, âncoras de seção, KaTeX, imagens). Depois rode `npm run validate:archive`.
+7. **Validar:** Rode `npm run validate:docs -- archive/<materia>` e corrija todos os erros (ids de `<QuestionCard>`/`relatedQuestions`, âncoras de seção, KaTeX, imagens).
 
 ## 4. Orquestração de Subagentes
 
@@ -73,7 +73,7 @@ Tópicos já usados na matéria (reutilize quando couber): <topic (topicSlug); .
 Restrições:
 - Crie apenas os arquivos dessas questões e as figuras delas; não altere outros arquivos.
 - Arquivos intermediários vão para um diretório temporário fora do repositório e são apagados ao final.
-- Antes de responder, rode npx tsx .agents/skills/_shared/scripts/validate_docs.ts nos arquivos criados e corrija os erros.
+- Antes de responder, rode npm run validate:docs -- <arquivos criados> e corrija os erros.
 
 Responda, para cada questão: id, arquivo, topic, conceitos e fórmulas usados na resolução,
 resposta final e dúvidas (enunciado ilegível, gabarito incerto, figura não recortada).

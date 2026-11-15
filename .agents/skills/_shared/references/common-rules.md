@@ -156,16 +156,15 @@ Em capítulos, cada entrada de `sections` precisa de uma âncora `<div id="<anch
 
 ## 5. Validação
 
-Após gerar ou alterar documentos, rode na raiz do repositório:
+Após gerar ou alterar documentos, rode:
 
 ```bash
-npx tsx .agents/skills/_shared/scripts/validate_docs.ts archive/<materia>   # ou arquivos específicos
-npm run validate:archive                                                     # checagem final do acervo inteiro
+npm run validate:docs -- archive/<materia>   # ou arquivos específicos; sem argumentos, o acervo inteiro
 ```
 
-O `validate_docs.ts` usa o mesmo parser, schema e renderizador KaTeX do app. Ele aponta, com o número da linha:
+O validador usa o mesmo parser, schema de frontmatter e renderizador KaTeX do app (inclui tudo o que o `npm run validate:archive` checa). Ele aponta, com o número da linha:
 
-- **Erros** (corrija sempre): frontmatter inválido, `materia.json` ausente, `tags` ausente (o app assumiria `teste-1`), fórmula que o KaTeX não renderiza, `$` sem par, seção sem âncora, `<QuestionCard>` ou `relatedQuestions` com id inexistente, imagem ausente ou fora de `./`, `<Theory>`/`<Resolution>` ausentes em questões.
+- **Erros** (corrija sempre): frontmatter inválido, `materia.json` ausente, `tags` ausente (o app assumiria `teste-1`), fórmula que o KaTeX não renderiza, `$` sem par, seção sem âncora, `<QuestionCard>` ou `relatedQuestions` com id inexistente, imagem ausente ou fora de `./`, `<Theory>`/`<Resolution>` ausentes em questões, marcadores `TODO-SCAFFOLD` não preenchidos.
 - **Avisos** (corrija nos arquivos que você criou): acentos fora de `\text{}`, imagem sem descrição, pesada ou com nome fora do padrão, `order` repetido, imagens não referenciadas.
 
 ---

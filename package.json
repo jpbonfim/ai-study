@@ -20,7 +20,8 @@
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run test",
     "test:parity": "vitest run --config tests/parity/vitest.config.ts",
-    "validate:archive": "tsx packages/content/scripts/validate-archive.ts"
+    "validate:archive": "tsx packages/content/scripts/validate-archive.ts",
+    "validate:docs": "tsx packages/content/scripts/validate-docs.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.3",

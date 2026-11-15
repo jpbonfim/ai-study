@@ -92,10 +92,9 @@ Releia cada capítulo comparando-o com o material antes de validar:
 
 ### 3.7 Validação e entrega
 
-1. Rode `npx tsx .agents/skills/_shared/scripts/validate_docs.ts archive/<materia>`. Corrija todos os erros e os avisos dos arquivos que você criou.
-2. Rode `npm run validate:archive`.
-3. Higiene (`common-rules.md` §2): nenhuma sobra de extração (o validador lista imagens não referenciadas) e nenhum arquivo fora de `archive/<materia>/`.
-4. Relate ao usuário: capítulos criados (arquivo e título), figuras extraídas, páginas do material não cobertas e por quê, e trechos ilegíveis ou duvidosos na fonte.
+1. Rode `npm run validate:docs -- archive/<materia>`. Corrija todos os erros e os avisos dos arquivos que você criou.
+2. Higiene (`common-rules.md` §2): nenhuma sobra de extração (o validador lista imagens não referenciadas) e nenhum arquivo fora de `archive/<materia>/`.
+3. Relate ao usuário: capítulos criados (arquivo e título), figuras extraídas, páginas do material não cobertas e por quê, e trechos ilegíveis ou duvidosos na fonte.
 
 ### 3.8 Materiais extensos (subagentes)
 
@@ -118,7 +117,7 @@ Se o ambiente oferece subagentes e o material tem vários arquivos ou mais de ~6
 
    Restrições:
    - Crie apenas este capítulo e as figuras dele; não altere outros arquivos.
-   - Antes de responder, rode npx tsx .agents/skills/_shared/scripts/validate_docs.ts <arquivo> e corrija os erros.
+   - Antes de responder, rode npm run validate:docs -- <arquivo> e corrija os erros.
 
    Responda com: arquivo criado, figuras extraídas, páginas das fontes não cobertas e por quê,
    desvios do plano e dúvidas (trechos ilegíveis ou ambíguos na fonte).

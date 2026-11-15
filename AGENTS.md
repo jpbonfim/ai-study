@@ -9,7 +9,8 @@ Este arquivo é a fonte única de instruções para todos os agentes e subagente
 ```bash
 npm install               # instala as dependências (a partir da raiz)
 npm run dev               # API em :3000, app web em http://localhost:5173
-npm run validate:archive  # valida o frontmatter de todos os documentos em archive/ (após gerar conteúdo)
+npm run validate:archive  # valida o frontmatter de todos os documentos em archive/
+npm run validate:docs -- archive/<materia>  # valida documentos gerados como o app os renderiza (após gerar conteúdo)
 npm run check             # typecheck, lint e testes unitários/de integração
 npm run build             # build de produção (apps/web/dist + apps/server/dist/server.mjs)
 ```
@@ -18,7 +19,7 @@ O deploy gera uma release localmente e a ativa na VPS (`scripts/deploy.sh`); um 
 
 ## Skills
 
-Os fluxos de geração de conteúdo ficam em `.agents/skills/<skill>/SKILL.md` (`question-study-generator`, `summary-study-generator`, `explain-question`, `block-diagram-generator`). Ao executar uma tarefa desses domínios, leia e siga o `SKILL.md` correspondente. As regras comuns a todas as skills estão em `.agents/skills/_shared/references/common-rules.md`. Valide todo documento gerado com `npx tsx .agents/skills/_shared/scripts/validate_docs.ts archive/<materia>`.
+Os fluxos de geração de conteúdo ficam em `.agents/skills/<skill>/SKILL.md` (`question-study-generator`, `summary-study-generator`, `explain-question`, `block-diagram-generator`). Ao executar uma tarefa desses domínios, leia e siga o `SKILL.md` correspondente. As regras comuns a todas as skills estão em `.agents/skills/_shared/references/common-rules.md`. Valide todo documento gerado com `npm run validate:docs -- archive/<materia>`.
 
 ## 1. Proibição de Arquivos Temporários na Raiz
 - **Proibido criar arquivos soltos na raiz (`.`):** É terminantemente proibido criar scripts descartáveis (`.py`, `.sh`, `.js`), arquivos intermediários (`.json`, `.txt`), imagens intermediárias (`.png`, `.jpg`) ou qualquer rascunho na raiz do projeto.

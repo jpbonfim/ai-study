@@ -54,6 +54,7 @@ to see `data/archives/1` instead.
 ```bash
 npm run check             # typecheck, lint, unit and integration tests
 npm run validate:archive  # check the frontmatter of every document in archive/
+npm run validate:docs     # lint documents as the app renders them (KaTeX, anchors, images); accepts paths
 npm run build             # apps/web/dist and apps/server/dist/server.mjs
 npm run test:e2e          # Playwright; setup in tests/parity/README.md
 ```
