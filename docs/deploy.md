@@ -51,7 +51,8 @@ Node.js 24, Caddy com o Caddyfile já preenchido, firewall UFW, o usuário `stud
 1. **Configuração** (na sua máquina): `scripts/setup-vps.conf`, que não é versionado.
    ```bash
    cp scripts/setup-vps.conf.example scripts/setup-vps.conf
-   # preencha SITE_ADDRESS (IP ou domínio) e PORTS (portas extras a abrir no firewall)
+   # preencha SITE_ADDRESS (IP ou domínio), PORTS (portas extras a abrir no firewall) e, se a
+   # 443 já for de outro serviço, HTTPS_PORT
    ```
 2. **Setup**:
    ```bash
@@ -63,13 +64,19 @@ Node.js 24, Caddy com o Caddyfile já preenchido, firewall UFW, o usuário `stud
 4. **Deploy**: `scripts/deploy.sh <usuario>@<ip-novo>` (a unit systemd é instalada aqui).
 
 **Firewall.** O UFW libera só o SSH (a porta é lida do `sshd` antes de ativar o firewall, para não
-derrubar a sessão), 80/tcp, 443/tcp e 443/udp (HTTP/3) para o Caddy e as portas de `PORTS`. Regras
+derrubar a sessão), 80/tcp e `HTTPS_PORT` (tcp, e udp para HTTP/3) para o Caddy e as portas de `PORTS`. Regras
 que já existiam são mantidas e o script não toca no Docker. Portas publicadas por containers Docker
 são abertas pelas regras do próprio Docker e não passam pelo UFW; o script as lista no fim da etapa
 de firewall para conferência. `ALLOW_FORWARDING=true` (padrão) libera o encaminhamento de pacotes
 para serviços que roteiam tráfego pelo servidor; `false` é mais restrito (containers Docker
-continuam com as regras próprias). Nenhum outro serviço pode usar 80/tcp ou 443 (tcp/udp): o script
-recusa essas portas em `PORTS` e para antes de instalar o Caddy se elas estiverem ocupadas.
+continuam com as regras próprias). Nenhum outro serviço pode usar 80/tcp ou `HTTPS_PORT` (tcp/udp): o
+script recusa essas portas em `PORTS` e para antes de instalar o Caddy se elas estiverem ocupadas.
+
+**Porta HTTPS.** `HTTPS_PORT` é 443 por padrão. Se outro serviço precisa da 443 (um proxy
+VLESS/Reality, por exemplo), escolha outra porta, como 8443: o Caddyfile gerado ganha
+`https_port 8443`, o site passa a ser `https://<SITE_ADDRESS>:8443` e a 443 pode entrar em `PORTS`
+para o outro serviço. A 80/tcp continua com o Caddy, que redireciona `http://` para a porta nova e,
+com domínio, atende a validação do Let's Encrypt por ela.
 
 ## Primeira subida (migração da versão Astro)
 

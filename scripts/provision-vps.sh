@@ -10,8 +10,8 @@
 # 1. Pacotes do sistema, atualizações automáticas de segurança e limite do journald.
 # 2. Swap (SWAP_SIZE_MB) e ajustes de memória para um servidor pequeno.
 # 3. Node.js 24 LTS.
-# 4. Caddy com o Caddyfile gerado a partir de SITE_ADDRESS.
-# 5. Firewall UFW: SSH, 80, 443 e as portas de PORTS; nada mais.
+# 4. Caddy com o Caddyfile gerado a partir de SITE_ADDRESS e HTTPS_PORT.
+# 5. Firewall UFW: SSH, 80, HTTPS_PORT e as portas de PORTS; nada mais.
 #    Não apaga regras existentes nem mexe nos containers/regras do Docker.
 # 6. Usuário 'study' e diretórios em /opt/study-site (o release e a unit systemd vêm do deploy.sh).
 #
@@ -24,6 +24,10 @@ CONFIG_FILE="${SETUP_VPS_CONFIG:-${SCRIPT_DIR}/setup-vps.conf}"
 CADDYFILE_TEMPLATE="${SCRIPT_DIR}/Caddyfile.example"
 # Placeholder address of Caddyfile.example, replaced by SITE_ADDRESS.
 CADDYFILE_PLACEHOLDER="203.0.113.10"
+# Caddy's fixed HTTP port (redirects to HTTPS and Let's Encrypt's HTTP challenge) and the HTTPS
+# port browsers use when the URL has none.
+HTTP_PORT=80
+STANDARD_HTTPS_PORT=443
 APP_DIR="/opt/study-site"
 APP_USER="study"
 SWAP_FILE="/swapfile"
@@ -48,6 +52,7 @@ load_config() {
     Copie ${SCRIPT_DIR}/setup-vps.conf.example para ${CONFIG_FILE} e preencha SITE_ADDRESS."
 
   SITE_ADDRESS=""
+  HTTPS_PORT="${STANDARD_HTTPS_PORT}"
   SWAP_SIZE_MB=2048
   SSH_EXTRA_PORTS=()
   PORTS=()
@@ -58,6 +63,9 @@ load_config() {
   [ -n "${SITE_ADDRESS}" ] || fail "SITE_ADDRESS vazio em ${CONFIG_FILE}."
   [[ "${SITE_ADDRESS}" =~ ^[A-Za-z0-9.-]+$ ]] \
     || fail "SITE_ADDRESS inválido: '${SITE_ADDRESS}' (use um IPv4 ou um domínio, sem porta nem esquema)."
+  if ! is_port_number "${HTTPS_PORT}" || [ "${HTTPS_PORT}" -eq "${HTTP_PORT}" ]; then
+    fail "HTTPS_PORT inválida: '${HTTPS_PORT}' (use uma porta de 1 a 65535, diferente de ${HTTP_PORT})."
+  fi
   [[ "${SWAP_SIZE_MB}" =~ ^[0-9]+$ ]] || fail "SWAP_SIZE_MB precisa ser um inteiro >= 0 (valor: ${SWAP_SIZE_MB})."
   [[ "${ALLOW_FORWARDING}" =~ ^(true|false)$ ]] \
     || fail "ALLOW_FORWARDING precisa ser true ou false (valor: ${ALLOW_FORWARDING})."
@@ -69,16 +77,29 @@ load_config() {
   for rule in "${PORTS[@]}"; do
     is_port_rule "${rule}" || fail "Entrada inválida em PORTS: '${rule}' (formato: 51820/udp ou 60000:60100/udp)."
     case "${rule}" in
-      80/tcp | 443/tcp | 443/udp)
-        fail "PORTS contém ${rule}, usada pelo Caddy (HTTP, HTTPS e HTTP/3). Configure o serviço em outra porta." ;;
+      "${HTTP_PORT}/tcp" | "${HTTPS_PORT}/tcp" | "${HTTPS_PORT}/udp")
+        fail "PORTS contém ${rule}, usada pelo Caddy ($(caddy_ports_label)). Configure o serviço em outra porta ou mude HTTPS_PORT." ;;
     esac
   done
 }
 
 print_config_summary() {
   echo "    Configuração: ${CONFIG_FILE}"
-  echo "    Site: ${SITE_ADDRESS} | swap: ${SWAP_SIZE_MB} MiB | encaminhamento: ${ALLOW_FORWARDING}"
+  echo "    Site: $(site_url) | swap: ${SWAP_SIZE_MB} MiB | encaminhamento: ${ALLOW_FORWARDING}"
   echo "    Portas extras: ${PORTS[*]:-(nenhuma)}"
+}
+
+# Public URL of the site; the port is omitted when it is the browsers' default.
+site_url() {
+  if [ "${HTTPS_PORT}" -eq "${STANDARD_HTTPS_PORT}" ]; then
+    echo "https://${SITE_ADDRESS}"
+  else
+    echo "https://${SITE_ADDRESS}:${HTTPS_PORT}"
+  fi
+}
+
+caddy_ports_label() {
+  echo "${HTTP_PORT}/tcp, ${HTTPS_PORT}/tcp, ${HTTPS_PORT}/udp"
 }
 
 is_port_number() {
@@ -200,13 +221,24 @@ install_node() {
 # Fails if a process other than Caddy holds a port Caddy needs (e.g. a Docker container on 443).
 check_web_ports_free() {
   local listeners
-  listeners="$( { ss -Hltnp 'sport = :80 or sport = :443'; ss -Hlunp 'sport = :443'; } | grep -v '"caddy"' || true)"
-  [ -z "${listeners}" ] || fail "Portas do Caddy (80/tcp, 443/tcp, 443/udp) já em uso por outro processo:
+  listeners="$( {
+    ss -Hltnp "sport = :${HTTP_PORT} or sport = :${HTTPS_PORT}"
+    ss -Hlunp "sport = :${HTTPS_PORT}"
+  } | grep -v '"caddy"' || true)"
+  [ -z "${listeners}" ] || fail "Portas do Caddy ($(caddy_ports_label)) já em uso por outro processo:
 ${listeners}
-    Mova esse serviço para outra porta antes de continuar."
+    Mova esse serviço para outra porta ou escolha outra HTTPS_PORT em ${CONFIG_FILE}."
 }
 
 render_caddyfile() {
+  # Caddy serves sites without an explicit port on https_port and points its HTTP redirects there.
+  if [ "${HTTPS_PORT}" -ne "${STANDARD_HTTPS_PORT}" ]; then
+    printf '{\n\thttps_port %s\n}\n\n' "${HTTPS_PORT}"
+  fi
+  render_site_block
+}
+
+render_site_block() {
   local placeholder_pattern="${CADDYFILE_PLACEHOLDER//./\\.}"
   if [[ "${SITE_ADDRESS}" =~ ^[0-9]+(\.[0-9]+){3}$ ]]; then
     sed "s/^${placeholder_pattern} {/${SITE_ADDRESS} {/" "${CADDYFILE_TEMPLATE}"
@@ -255,7 +287,7 @@ install_caddy() {
   rm -f "${rendered}"
   systemctl enable caddy >/dev/null 2>&1
   systemctl reload-or-restart caddy
-  echo "    Caddy servindo ${SITE_ADDRESS} (SPA de ${APP_DIR}/app/web e proxy da API)."
+  echo "    Caddy servindo $(site_url) (SPA de ${APP_DIR}/app/web e proxy da API)."
 }
 
 # ------------------------------------------------------------
@@ -278,10 +310,10 @@ configure_firewall() {
     ufw allow "${port}/tcp" comment 'SSH' >/dev/null
     echo "    SSH: ${port}/tcp"
   done
-  ufw allow 80/tcp comment 'HTTP (Caddy)' >/dev/null
-  ufw allow 443/tcp comment 'HTTPS (Caddy)' >/dev/null
-  ufw allow 443/udp comment 'HTTP/3 (Caddy)' >/dev/null
-  echo "    Caddy: 80/tcp, 443/tcp, 443/udp"
+  ufw allow "${HTTP_PORT}/tcp" comment 'HTTP (Caddy)' >/dev/null
+  ufw allow "${HTTPS_PORT}/tcp" comment 'HTTPS (Caddy)' >/dev/null
+  ufw allow "${HTTPS_PORT}/udp" comment 'HTTP/3 (Caddy)' >/dev/null
+  echo "    Caddy: $(caddy_ports_label)"
   for rule in "${PORTS[@]}"; do
     ufw allow "${rule}" >/dev/null
     echo "    Extra: ${rule}"
@@ -345,7 +377,7 @@ Próximos passos (detalhes em docs/deploy.md; o bootstrap-vps.sh já faz o 1 e o
 1. Crie ${APP_DIR}/.env a partir do scripts/production.env.example (ADMIN_PASSWORD forte)
    — ou traga o .env e o data/ do servidor antigo.
 2. Na sua máquina: scripts/deploy.sh <usuario>@<ip-do-vps>
-3. Acesse https://${SITE_ADDRESS}${scheme_note}
+3. Acesse $(site_url)${scheme_note}
 ============================================================
 EOF
   if [ -f /var/run/reboot-required ]; then

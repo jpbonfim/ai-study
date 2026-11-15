@@ -12,6 +12,12 @@
 # - domínio (ex.: estudos.exemplo.com): certificado Let's Encrypt automático.
 SITE_ADDRESS=
 
+# Porta HTTPS do Caddy (tcp, e udp para HTTP/3). Fora da 443 o endereço do site passa a levar a
+# porta (https://<SITE_ADDRESS>:<porta>): use quando outro serviço precisa da 443 (ex.: um proxy
+# VLESS/Reality). A 80/tcp continua com o Caddy, para redirecionar HTTP para HTTPS e, com domínio,
+# para o Let's Encrypt validar o certificado.
+HTTPS_PORT=443
+
 # Tamanho do arquivo de swap em MiB (/swapfile). Swaps já existentes contam para o total:
 # só a diferença é criada. 0 desliga.
 SWAP_SIZE_MB=2048
@@ -20,9 +26,9 @@ SWAP_SIZE_MB=2048
 # isto é só para casos que a detecção não cobre.
 SSH_EXTRA_PORTS=()
 
-# Portas extras abertas no firewall, além de SSH, 80 e 443: "porta/protocolo" ou
-# "inicio:fim/protocolo", uma por linha (comentários são permitidos). 80/tcp e 443 (tcp/udp)
-# são do Caddy e não podem ser usadas.
+# Portas extras abertas no firewall, além de SSH, 80 e HTTPS_PORT: "porta/protocolo" ou
+# "inicio:fim/protocolo", uma por linha (comentários são permitidos). 80/tcp e HTTPS_PORT
+# (tcp/udp) são do Caddy e não podem ser usadas.
 PORTS=(
   # 51820/udp   # exemplo
 )
