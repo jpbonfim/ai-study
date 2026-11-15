@@ -68,6 +68,8 @@ def run(cmd: list[str]) -> str:
 
 
 def ensure_outside_repo(path: Path, what: str) -> Path:
+    if not path.expanduser().is_absolute():
+        raise CliError(f"use um caminho absoluto para {what}: '{path}' seria criado relativo à pasta atual")
     resolved = path.expanduser().resolve()
     if resolved.is_relative_to(REPO_ROOT.resolve()):
         raise CliError(f"{what} é descartável e não pode ser gravado dentro do repositório: {resolved}")
