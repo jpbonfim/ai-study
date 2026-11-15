@@ -75,7 +75,7 @@ A matemática é processada antes do Markdown, então `|`, `_` e `*` dentro de `
 
 ### Matéria (`archive/<materia>/materia.json`)
 
-Sem este arquivo a matéria não aparece no app. Crie-o ao iniciar uma matéria nova e atualize `topics` ao adicionar capítulos.
+Sem este arquivo a matéria não aparece no app. Crie-o ao iniciar uma matéria nova e atualize `topics` ao adicionar capítulos. `slug`, `name`, `description` e `status` são obrigatórios; omita `code`, `institution` e `period` quando não forem conhecidos, em vez de inventá-los.
 
 ```json
 {
@@ -164,7 +164,7 @@ npm run validate:docs -- archive/<materia>   # ou arquivos específicos; sem arg
 
 O validador usa o mesmo parser, schema de frontmatter e renderizador KaTeX do app (inclui tudo o que o `npm run validate:archive` checa). Ele aponta, com o número da linha:
 
-- **Erros** (corrija sempre): frontmatter inválido, `materia.json` ausente, `tags` ausente (o app assumiria `teste-1`), fórmula que o KaTeX não renderiza, `$` sem par, seção sem âncora, `<QuestionCard>` ou `relatedQuestions` com id inexistente, imagem ausente ou fora de `./`, `<Theory>`/`<Resolution>` ausentes em questões, marcadores `TODO-SCAFFOLD` não preenchidos.
+- **Erros** (corrija sempre): frontmatter inválido, `materia.json` ausente, `tags` ausente (o app assumiria `teste-1`), fórmula que o KaTeX não renderiza, `$` sem par, seção sem âncora, `<QuestionCard>` ou `relatedQuestions` com id inexistente, imagem ausente ou fora de `./`, `<Theory>`/`<Resolution>` ausentes em questões, marcadores `TODO-SCAFFOLD` não preenchidos, blocos `<Derivation>` abertos, aninhados ou com a tag fora de linha própria.
 - **Avisos** (corrija nos arquivos que você criou): acentos fora de `\text{}`, imagem sem descrição, pesada ou com nome fora do padrão, `order` repetido, imagens não referenciadas.
 
 ---
@@ -182,7 +182,7 @@ A diretriz de escrita de cada skill está na seção 2 do respectivo `SKILL.md`,
 |---|---|---|
 | **Auto-contido** | Ensine do zero, defina cada variável e termo | Presumir conhecimento prévio |
 | **Direto e rigoroso** | Frases claras + termos formais corretos | Linguagem empolada OU imprecisa |
-| **Resultados práticos** | Equação pronta, tabelas, condições de contorno | Demonstrações e provas de teoremas |
+| **Resultados práticos** | Equação pronta, tabelas, condições de contorno | Demonstrações longas no texto principal (no resumo de matéria vão em `<Derivation>`; no caderno de provas são omitidas) |
 | **Ordem lógica** | Pré-requisitos antes de tópicos que dependem deles | Tópicos avançados antes dos fundamentos |
 | **Sem introduções clichê** | Comece direto na definição do primeiro conceito | "Neste capítulo veremos a importância..." |
 | **Detalhado, sem prolixidade** | Aprofunde cada tópico; textos longos são bem-vindos quando cada frase acrescenta algo | Resumos telegráficos superficiais; repetir a mesma ideia, frases de enchimento, recapitulações |

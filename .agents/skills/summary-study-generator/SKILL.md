@@ -25,7 +25,7 @@ Ao redigir os capítulos teóricos a partir dos materiais didáticos, siga rigor
 >
 > **A explicação deve ser direta ao ponto e de fácil entendimento, use linguagem simples e precisa (mantenha as explicações e termos corretos, não faça simplificações que prejudiquem a precisão do conteúdo).**
 >
-> **Pule demonstrações, foque em resultados práticos.**
+> **Foque em resultados práticos. Não omita as deduções e demonstrações do material, mas tire-as do texto principal: coloque-as em blocos `<Derivation>`, que aparecem recolhidos na interface, logo após o resultado que demonstram. Só integre ao texto os desenvolvimentos essenciais para entender o conteúdo.**
 >
 > **Organize a estrutura do texto de forma lógica e sequencial, os assuntos que se estudam antes devem ser explicados antes.**
 >
@@ -42,7 +42,7 @@ Execute as etapas em ordem. Nenhuma etapa cria arquivos fora de `archive/<materi
 1. Confirme a tag (seção 1).
 2. Defina o slug da matéria (a pasta `archive/<materia>/`). Se `archive/<materia>/materia.json` não existir, crie-o (formato em `common-rules.md` §4). Sem ele, a matéria não aparece no app.
 3. Leia o frontmatter dos capítulos que já existem em `archive/<materia>/resumos/materia/` (`chapter`, `order`, `tags`, `title`, `sections`) e use-o para:
-   - continuar a numeração (`chapter`, `order` e prefixo `NN-` do arquivo) em vez de recomeçar do 1;
+   - continuar a numeração (`chapter`, `order` e prefixo `NN-` do arquivo) em vez de recomeçar do 1. Numa matéria nova, comece em 1: a numeração é a do acervo, não a dos capítulos do material;
    - não duplicar tópicos já cobertos;
    - manter a notação adotada nos capítulos anteriores.
 4. Nunca sobrescreva um capítulo existente sem pedido explícito. Se o material novo se sobrepõe a um capítulo existente, pergunte ao usuário se deve atualizá-lo ou criar outro.
@@ -51,18 +51,19 @@ Execute as etapas em ordem. Nenhuma etapa cria arquivos fora de `archive/<materi
 
 1. Mapeie os PDFs com `inspect` (aceita pastas). A primeira linha de cada página serve só de índice: nunca escreva a partir dela.
 2. Leia o texto completo com `text`, por intervalos de páginas em materiais longos.
-3. O `pdftotext` desmonta fórmulas, tabelas e diagramas. Em toda página com equações, tabelas ou figuras, veja a página como imagem (`preview`, ou a leitura de PDF/imagens do seu ambiente) antes de transcrever qualquer fórmula.
-4. Leia diretamente os materiais que não são PDF (`.ipynb`, `.odt`, `.md`). Notebooks costumam trazer exemplos e código que pertencem ao resumo.
+3. O `pdftotext` desmonta fórmulas, tabelas e diagramas. Em toda página com equações, tabelas ou figuras, veja a página como imagem (`preview --dpi 200`, ou a leitura de PDF/imagens do seu ambiente) antes de transcrever qualquer fórmula. Abaixo de ~200 DPI, sinais, índices e expoentes ficam ambíguos.
+4. Leia notebooks (`.ipynb`) com o comando `notebook`, que mostra células e saídas sem as imagens em base64. Os exemplos, o código resolvido e os gráficos de saída pertencem ao resumo; enunciados de exercício ("complete o código") só entram pelo que ensinam. Outros formatos (`.odt`, `.md`) você lê diretamente.
 
 ### 3.3 Plano dos capítulos
 
 Antes de escrever, monte um plano nas suas notas de trabalho (não em arquivo do repositório):
 
-- **Divisão:** um `.mdx` por tópico coeso (em geral, uma aula ou um PDF). Divida capítulos que passariam de ~10 seções e junte PDFs curtos do mesmo tópico.
+- **Divisão:** um `.mdx` por aula ou PDF; junte PDFs curtos do mesmo tópico. Só divida um capítulo que passaria de ~10 seções, e então por tópico teórico. Exemplos e exercícios resolvidos ficam no capítulo da teoria que ilustram, logo após ela, nunca em capítulo próprio.
 - **Ordem:** pré-requisitos primeiro. A ordem dos slides é ponto de partida, não obrigação.
 - **Seções:** para cada seção, os tópicos e as páginas de origem (`arquivo.pdf`, p. 3–7).
 - **Cobertura:** toda página com conteúdo fica associada a uma seção. Páginas deixadas de fora (capa, sumário, referências, avisos administrativos) entram numa lista com o motivo.
 - **Figuras:** página, região e nome de cada figura a extrair, aplicando o critério da seção 5.
+- **Deduções:** as deduções e demonstrações que o material traz e, para cada uma, se fica no texto ou num bloco `<Derivation>` (critério em 3.5).
 
 ### 3.4 Figuras
 
@@ -76,25 +77,47 @@ Escreva cada capítulo seguindo a diretriz da seção 2 e o formato da seção 6
 - Acompanhe toda fórmula destacada do significado dos termos e das condições em que ela vale.
 - Explique em prosa o que cada resultado significa e quando usá-lo. Listas servem para enumerar, não para substituir a explicação.
 - Use os exemplos numéricos e os casos do material para mostrar a aplicação dos resultados.
-- Mantenha a notação do material de origem e a dos capítulos anteriores da mesma matéria.
+- Escreva para o estudante, não sobre o processo: não cite "o material", "a apostila" ou "este resumo" no texto. O que foi acrescentado ou ficou de fora vai para o relato ao usuário (3.7).
+- Mantenha a notação do material de origem, inclusive quais símbolos recebem cada rótulo (qual raiz é $s_1$ e qual é $s_2$, por exemplo), e a dos capítulos anteriores da mesma matéria. Se mudar uma definição, reescreva todas as fórmulas que dependem dela. Quando o próprio material for inconsistente (o mesmo símbolo com dois sentidos, ou convenções diferentes entre slides), adote uma convenção, declare-a na primeira vez que o símbolo aparece e relate a inconsistência ao usuário.
 - Diga cada coisa uma vez: sem frases de enchimento, sem recapitular ao fim das seções e sem conclusão genérica no fim do capítulo.
 - Prefira os recursos do renderizador a imagens quando eles bastam: tabelas Markdown para comparações, `<BlockDiagram>` (skill `block-diagram-generator`) para diagramas de blocos, blocos ` ```mermaid ` para fluxogramas. Alertas (`> [!IMPORTANT]`, `> [!WARNING]`) destacam resultados-chave e armadilhas comuns; use-os com moderação.
+
+#### Deduções e desenvolvimentos
+
+Nenhuma dedução ou demonstração do material é descartada: cada uma fica no texto principal ou num bloco `<Derivation>`, que o app mostra recolhido. Resultados importantes que o material enuncia sem dedução podem ganhar uma, se for curta e ajudar a entendê-los; da mesma forma, um exemplo do material pode ser completado com um cálculo que ele omite. Acrescente apenas o que serve para entender um resultado do material, nunca conteúdo novo além dele. Esses acréscimos entram no texto como qualquer outro conteúdo e são listados no relato final.
+
+**Fica no texto principal** o desenvolvimento essencial para entender o conteúdo:
+- passos curtos (até ~3 linhas) que mostram de onde o resultado vem e sem os quais ele pareceria arbitrário;
+- manipulações que são a própria técnica que o aluno precisa aplicar (ex.: frações parciais, montar a tabela de Routh, completar quadrados), ensinadas com exemplo.
+
+**Vai para `<Derivation>`** o que o leitor pode pular sem perder o fio:
+- demonstrações de teoremas e propriedades;
+- deduções de várias linhas de fórmulas que depois são usadas prontas;
+- verificações, casos gerais e generalizações do resultado.
+
+Regras do bloco:
+- O texto principal precisa ser completo sem abrir nenhum bloco: o resultado, o significado dos termos e as condições de validade ficam fora dele.
+- Coloque o bloco logo após o resultado que ele deduz, com um título que diga o que é deduzido: `<Derivation title="Dedução da equação de Wiener-Hopf">`.
+- Dentro do bloco, mostre todas as passagens e justifique cada uma (definição, propriedade ou hipótese usada). Fórmulas, listas e tabelas funcionam normalmente.
+- `<Derivation ...>` e `</Derivation>` ficam sozinhos na linha, e blocos não se aninham.
 
 ### 3.6 Revisão
 
 Releia cada capítulo comparando-o com o material antes de validar:
 
 - [ ] Todo tópico do plano de cobertura aparece no texto?
-- [ ] Cada fórmula confere com a fonte (sinais, índices, transpostas, constantes)?
+- [ ] Cada fórmula foi transcrita a partir da página vista como imagem (3.2) e confere com a fonte (sinais, índices, transpostas, constantes) e com as definições do próprio texto?
+- [ ] Cada resultado passa num caso conhecido (ex.: $t = 0$, $t \to \infty$, um valor particular do parâmetro)? Esse teste pega erros de sinal e de notação que a comparação com a fonte não pega.
 - [ ] Algum termo é usado antes de ser definido?
-- [ ] Sobrou introdução, demonstração, repetição ou recapitulação que possa sair?
+- [ ] Sobrou introdução, repetição ou recapitulação que possa sair?
+- [ ] Toda dedução do material está no texto (se essencial) ou num `<Derivation>`, e o texto principal se entende sem abrir os blocos?
 - [ ] Toda figura referenciada é explicada no texto ao redor?
 
 ### 3.7 Validação e entrega
 
 1. Rode `npm run validate:docs -- archive/<materia>`. Corrija todos os erros e os avisos dos arquivos que você criou.
 2. Higiene (`common-rules.md` §2): nenhuma sobra de extração (o validador lista imagens não referenciadas) e nenhum arquivo fora de `archive/<materia>/`.
-3. Relate ao usuário: capítulos criados (arquivo e título), figuras extraídas, páginas do material não cobertas e por quê, e trechos ilegíveis ou duvidosos na fonte.
+3. Relate ao usuário: capítulos criados (arquivo e título), figuras extraídas, páginas do material não cobertas e por quê, conteúdo acrescentado que não está no material, e trechos ilegíveis ou duvidosos na fonte.
 
 ### 3.8 Materiais extensos (subagentes)
 
@@ -149,12 +172,16 @@ python3 .agents/skills/summary-study-generator/scripts/extract_material_images.p
 
 # Página inteira como figura (margens brancas aparadas)
 python3 .agents/skills/summary-study-generator/scripts/extract_material_images.py render-page <arquivo.pdf> --page 12 --output archive/<materia>/resumos/materia/ch03-tabela-comparativa.png
+
+# Notebook: células, saídas de texto e marcadores das imagens de saída; depois, salvar uma imagem de saída
+python3 .agents/skills/summary-study-generator/scripts/extract_material_images.py notebook <arquivo.ipynb> --cells 20-30
+python3 .agents/skills/summary-study-generator/scripts/extract_material_images.py extract-notebook-image <arquivo.ipynb> --cell 29 --index 0 --output archive/<materia>/resumos/materia/ch01-erro-por-ordem.png
 ```
 
 Como escolher o comando:
 
-- **Imagem embutida** (aparece no `inspect` com ≥ ~500 px de largura): `extract-embedded`, que preserva a qualidade original.
-- **Diagrama vetorial ou imagem embutida pequena:** `preview` para ler as coordenadas e então `crop`. Use uma caixa folgada, incluindo rótulos de eixos, legendas e fórmulas que definem a figura: o script apara o branco que sobrar.
+- **Imagem embutida que é a figura inteira** (sem rótulos ou setas desenhados por cima no PDF): `extract-embedded`, que preserva os pixels originais. Recortar uma imagem embutida com `crop` não acrescenta detalhe, só aumenta o arquivo.
+- **Diagrama vetorial, ou imagem embutida com anotações desenhadas por cima:** `preview` para ler as coordenadas e então `crop`. Use uma caixa folgada, incluindo rótulos de eixos, legendas e fórmulas que definem a figura: o script apara o branco que sobrar. Ele não remove texto: deixe fora da caixa o texto corrido, o cabeçalho e o rodapé da página, e refaça o recorte se algo sobrar ou faltar.
 - **A página inteira é a figura:** `render-page`.
 
 Regras que o script impõe (e que explicam suas mensagens de erro):
@@ -163,7 +190,7 @@ Regras que o script impõe (e que explicam suas mensagens de erro):
 - Nome em kebab-case `.png`, com prefixo do capítulo: `chNN-descricao.png`.
 - Nada é sobrescrito sem `--force`; outro capítulo pode estar usando o arquivo.
 - Imagens mais largas que 1600 px são reduzidas.
-- Prévias ficam fora do repositório e nunca devem ser copiadas para `archive/`.
+- Prévias ficam fora do repositório e nunca devem ser copiadas para `archive/`. Por padrão vão para a pasta temporária do sistema; se as regras do seu ambiente proíbem essa pasta ou indicam outra para temporários, passe `--outdir` com a pasta permitida.
 
 ## 5. Critério de Relevância para Imagens
 
@@ -171,7 +198,7 @@ Extraia imagens apenas se forem essenciais para a compreensão do conteúdo.
 
 * **O QUE EXTRAIR:** Diagramas esquemáticos de sistemas, circuitos elétricos/lógicos, gráficos de resposta em frequência, curvas características, espectros de sinais, desenhos de transdutores/sensores e tabelas gráficas inviáveis em texto.
 * **O QUE NÃO EXTRAIR:** Slides puramente textuais, capas de apresentação, logotipos institucionais, fotos decorativas, ilustrações abstratas ou qualquer elemento não técnico.
-* **O QUE RECRIAR EM VEZ DE EXTRAIR:** tabelas de texto (tabela Markdown), equações (KaTeX), diagramas de blocos (`<BlockDiagram>`) e fluxogramas simples (Mermaid).
+* **O QUE RECRIAR EM VEZ DE EXTRAIR:** tabelas de texto (tabela Markdown), equações (KaTeX), diagramas de blocos que um preset do `<BlockDiagram>` representa e fluxogramas simples (Mermaid). Diagramas que nenhum preset cobre são extraídos como imagem.
 
 ## 6. Formato de Saída (Frontmatter e MDX)
 
@@ -185,6 +212,7 @@ Convenções:
 - `sections` tem uma entrada por título `##`, com o mesmo texto e na mesma ordem. O `id` segue `sec-<capítulo>-<n>-<slug>` e é único no arquivo.
 - Cada `##` é precedido pela âncora `<div id="<id>"></div>`; sem ela, o link do sumário não leva a lugar nenhum.
 - Subtítulos `###` são livres e não entram em `sections`.
+- Deduções recolhíveis usam `<Derivation title="...">` ... `</Derivation>`, com cada tag sozinha na linha (seção 3.5).
 - O texto alternativo da imagem descreve o que a figura mostra.
 
 ```mdx
@@ -216,6 +244,22 @@ y[n] = \sum_{k=0}^{M} b_k\, x[n-k]
 $$
 
 ![Diagrama em blocos do filtro FIR de ordem M](./ch03-diagrama-filtro-fir.png)
+
+A resposta em frequência do filtro é
+
+$$
+H(e^{j\omega}) = \sum_{k=0}^{M} b_k\, e^{-j\omega k}
+$$
+
+<Derivation title="Dedução de $H(e^{j\omega})$">
+Aplicando a entrada $x[n] = e^{j\omega n}$ na equação de diferenças:
+
+$$
+y[n] = \sum_{k=0}^{M} b_k\, e^{j\omega (n-k)} = e^{j\omega n} \sum_{k=0}^{M} b_k\, e^{-j\omega k}
+$$
+
+A saída é a entrada multiplicada pelo somatório, que por definição é $H(e^{j\omega})$.
+</Derivation>
 
 <div id="sec-3-2-outra-secao"></div>
 

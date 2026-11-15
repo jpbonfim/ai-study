@@ -67,7 +67,9 @@ topicSlug: "cap-2-amostragem"
 difficulty: "Médio"
 type: "multipla_escolha"
 statement: "No sistema da Figura 1, suponha que $x_c(t) = 2\\cos(30\\pi t)$..."
-image: "./diagrama.png" # Salva obrigatoriamente na mesma pasta archive/<materia>/questoes/ (ou images: [{ src: "./figura.png", caption }])
+images:                 # figuras salvas na mesma pasta archive/<materia>/questoes/
+  - src: "./teste-1-2024-q1-sistema.png"
+    caption: "Figura 1: sistema de amostragem e reconstrução" # sem caption, o app exibe "Diagrama esquemático oficial da questão"
 options:
   - label: "A"
     text: "$2\\cos(30\\pi t)$"
@@ -109,7 +111,7 @@ python3 .agents/skills/explain-question/scripts/extract_question.py inspect <arq
 python3 .agents/skills/explain-question/scripts/extract_question.py text <arquivo.pdf> --pages 1-2
 
 # Prévia com grade de porcentagem, gravada em pasta temporária FORA do repositório
-python3 .agents/skills/explain-question/scripts/extract_question.py preview <arquivo.pdf> --pages 1
+python3 .agents/skills/explain-question/scripts/extract_question.py preview <arquivo.pdf> --pages 1 --dpi 200
 
 # Recorte de figura: --box ESQUERDA,TOPO,DIREITA,BASE em % da página, lidos na prévia
 python3 .agents/skills/explain-question/scripts/extract_question.py crop <arquivo.pdf> --page 1 --box 5,30,95,62 --output archive/<materia>/questoes/<id>-circuito.png
@@ -122,14 +124,18 @@ python3 .agents/skills/explain-question/scripts/extract_question.py render-page 
 python3 .agents/skills/explain-question/scripts/extract_question.py scaffold <arquivo.pdf> --materia <materia> --tag <tag>
 ```
 
+**Antes de começar:** a matéria precisa de `archive/<materia>/materia.json` (`common-rules.md` §4); sem ele, os comandos que salvam figuras e o `scaffold` recusam o destino.
+
+**Prévias:** vão para a pasta temporária do sistema; se as regras do seu ambiente indicam outra pasta para temporários, passe `--outdir`. Use `--dpi 200` para ler fórmulas.
+
 **Sobre o `inspect` e o `scaffold`:**
 - A detecção de questões e do tipo (múltipla escolha exige ao menos 4 alternativas consecutivas) é heurística; confira número, tipo e enunciado no PDF.
 - Páginas digitalizadas não têm texto: o `inspect` as aponta e você as lê com `preview`.
-- O `scaffold` nunca sobrescreve arquivos e marca com `TODO-SCAFFOLD` tudo o que precisa ser preenchido: título, tópico, dificuldade, gabarito, teoria, resolução e o enunciado extraído (que deve ser revisado, com fórmulas em KaTeX). O `npm run validate:docs` rejeita qualquer marcador restante.
+- O `scaffold` é opcional: você pode escrever os arquivos diretamente no formato da seção 3. Se usá-lo, ele nunca sobrescreve arquivos e marca com `TODO-SCAFFOLD` tudo o que precisa ser preenchido: título, tópico, dificuldade, gabarito, teoria, resolução e o enunciado extraído (que deve ser revisado, com fórmulas em KaTeX). O `npm run validate:docs` rejeita qualquer marcador restante.
 
 **Regras de Recorte de Figuras:**
 - **Preserve Fórmulas:** Use uma caixa folgada, que englobe as equações definidoras acima da figura, limites e contexto matemático associado; o script apara o branco que sobrar.
-- **Legendas:** Inclua a legenda original na base ("Figura X: ...").
+- **Legendas:** Inclua a legenda original na base ("Figura X: ...") e descreva cada figura no `caption` de `images` (seção 3).
 - **Destino e nome (impostos pelo script):** apenas em `archive/<materia>/questoes/`, kebab-case `.png` com o id da questão como prefixo; nada é sobrescrito sem `--force`.
 - Abra a imagem gerada e confira o recorte antes de referenciá-la.
 
