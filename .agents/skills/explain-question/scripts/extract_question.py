@@ -1,359 +1,228 @@
 #!/usr/bin/env python3
 """
-extract_question.py
-Utilitário para extração estruturada de questões (múltipla escolha e dissertativas abertas)
-e recorte de figuras com margem de segurança para fórmulas matemáticas em provas e testes.
-Usado pela skill explain-question.
+extract_question.py — reading, figure extraction and MDX scaffolds for exam questions (PDF).
+
+Official tool of the explain-question skill. Commands:
+
+  inspect           Detects the exam, the year and the questions of a PDF (--json for structured output).
+  scaffold          Creates one MDX skeleton per question in archive/<materia>/questoes/; every field
+                    to fill carries the TODO-SCAFFOLD marker, which `npm run validate:docs` rejects.
+  text              Full text of a page range, with page markers.
+  preview           Renders pages with a percentage grid into a temporary folder OUTSIDE the repository.
+  crop              Crops a region of a page given in page percentages (--box L,T,R,B).
+  render-page       Saves a whole page (trimmed of white margins) as a figure.
+  extract-embedded  Lists the raster images embedded in a page, or saves one at native resolution.
+
+Figures go only to archive/<materia>/questoes/ (rules in _shared/scripts/pdf_tools.py).
+Question detection is a heuristic over pdftotext output: always confirm it against the PDF.
 """
+
+from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
-import subprocess
 import sys
-import tempfile
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-def run_cmd(cmd, cwd=None):
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=cwd)
-    if res.returncode != 0:
-        raise RuntimeError(f"Erro ao executar comando: {' '.join(cmd)}\n{res.stderr}")
-    return res.stdout
+sys.dont_write_bytecode = True  # keep the skills folder free of __pycache__
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "_shared" / "scripts"))
 
-def extract_pdf_text(pdf_path: str) -> str:
-    """Extrai texto preservando layout usando pdftotext."""
-    cmd = ["pdftotext", "-layout", pdf_path, "-"]
-    return run_cmd(cmd)
+from pdf_tools import (  # noqa: E402
+    REPO_ROOT,
+    CliError,
+    FigureFolder,
+    PdfDocument,
+    add_figure_commands,
+    add_reading_commands,
+    require_subject,
+    run_cli,
+)
 
-def render_pdf_pages(pdf_path: str, output_dir: str, dpi: int = 150) -> list[str]:
-    """Renderiza todas as páginas do PDF como imagens PNG para recorte de figuras."""
-    os.makedirs(output_dir, exist_ok=True)
-    base_name = Path(pdf_path).stem
-    prefix = os.path.join(output_dir, f"{base_name}-page")
-    cmd = ["pdftoppm", "-png", "-r", str(dpi), pdf_path, prefix]
-    run_cmd(cmd)
-    
-    generated = sorted(list(Path(output_dir).glob(f"{base_name}-page-*.png")))
-    return [str(p) for p in generated]
+QUESTION_FIGURES = FigureFolder("questoes", "p1-2024-q3-circuito.png")
+SCAFFOLD_MARKER = "TODO-SCAFFOLD"  # also defined in packages/content (document-lint), which rejects it
 
-def crop_figure(source_path: str, out_path: str, page: int = 1, top: int = None, bottom: int = None, left: int = None, right: int = None, padding: int = 25):
-    """
-    Recorta figuras e diagramas garantindo que fórmulas acima e legendas abaixo
-    não sejam cortadas através de margem de segurança (padding).
-    """
-    from PIL import Image
-    import numpy as np
+QUESTION_START = re.compile(
+    r"^[ \t]*(?:Quest[ãa]o\s+(\d{1,2})\b|(\d{1,2})\s*(?:ª|º|°|a\.?|o\.?)?\s*Quest[ãa]o|(\d{1,2})\s*[.)][ \t]+(?=\S))",
+    re.MULTILINE | re.IGNORECASE,
+)
+QUESTION_POINTS = re.compile(
+    r"\(\s*(\d+(?:[,.]\d+)?)\s*(?:pontos|pts|pt)\s*\)|\(?Valor\s*:\s*(\d+(?:[,.]\d+)?)\)?|^\s*\((\d+[,.]\d+)\)",
+    re.IGNORECASE,
+)
+OPTION_START = re.compile(r"^[ \t]*\(?([a-eA-E])\)[ \t]+", re.MULTILINE)
+MIN_MULTIPLE_CHOICE_OPTIONS = 4
 
-    if source_path.lower().endswith(".pdf"):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            rendered = render_pdf_pages(source_path, tmpdir, dpi=150)
-            if page < 1 or page > len(rendered):
-                raise ValueError(f"Página {page} fora do intervalo disponível (1 a {len(rendered)})")
-            img_path = rendered[page - 1]
-            im = Image.open(img_path)
-            return _crop_and_save(im, out_path, top, bottom, left, right, padding)
-    else:
-        im = Image.open(source_path)
-        return _crop_and_save(im, out_path, top, bottom, left, right, padding)
+EXAM_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\b(teste|prova|lista)\s*[-_ ]?\s*(\d{1,2})\b", re.IGNORECASE), "{word} {num}"),
+    (re.compile(r"\bp\s*[-_]?\s*(\d)\b", re.IGNORECASE), "P{num}"),
+    (re.compile(r"\b(psub|prec|exame|rec)\b", re.IGNORECASE), "{upper}"),
+]
+YEAR = re.compile(r"\b(20\d{2})\b")
 
-def _crop_and_save(im, out_path, top, bottom, left, right, padding):
-    import numpy as np
-    width, height = im.size
-    gray = np.array(im.convert("L"))
-    
-    # Se top/bottom não especificados, detecta limites verticais de pixels escuros
-    if top is None:
-        non_white_rows = np.where(np.any(gray < 240, axis=1))[0]
-        y1 = max(0, int(non_white_rows[0]) - padding) if len(non_white_rows) else 0
-    else:
-        y1 = max(0, top - padding)
-        
-    if bottom is None:
-        non_white_rows = np.where(np.any(gray < 240, axis=1))[0]
-        y2 = min(height, int(non_white_rows[-1]) + padding) if len(non_white_rows) else height
-    else:
-        y2 = min(height, bottom + padding)
-        
-    sub = gray[y1:y2, :]
-    non_white_cols = np.where(np.any(sub < 240, axis=0))[0]
-    
-    if left is None:
-        x1 = max(0, int(non_white_cols[0]) - padding) if len(non_white_cols) else 0
-    else:
-        x1 = max(0, left - padding)
-        
-    if right is None:
-        x2 = min(width, int(non_white_cols[-1]) + padding) if len(non_white_cols) else width
-    else:
-        x2 = min(width, right + padding)
-        
-    cropped = im.crop((x1, y1, x2, y2))
-    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
-    cropped.save(out_path)
-    print(f"[CROP SUCESSO] Imagem salva em {out_path} ({cropped.size[0]}x{cropped.size[1]}px, bbox=({x1}, {y1}, {x2}, {y2}))")
-    return out_path
 
-def parse_exam_metadata(text: str, filename: str) -> dict:
-    """Extrai cabeçalho da prova (disciplina, teste/exame, ano)."""
-    meta = {
-        "discipline": "PDS",
-        "exam": "Teste",
-        "year": 2024,
-        "raw_title": ""
-    }
-    
-    fn = Path(filename).stem
-    m_fn = re.search(r'(?:teste|prova|exame|p1|p2|p3)[-_]?(\d+)?[-_]?(\d{4})?', fn, re.IGNORECASE)
-    if m_fn:
-        num = m_fn.group(1) or "1"
-        yr = m_fn.group(2)
-        if "prova" in fn.lower() or "p" in fn.lower():
-            meta["exam"] = f"Prova {num}"
-        else:
-            meta["exam"] = f"Teste {num}"
-        if yr:
-            meta["year"] = int(yr)
-    
-    lines = text.splitlines()
-    for line in lines[:20]:
-        if any(term in line.upper() for term in ["PTC", "TESTE", "PROVA", "EXAME", "P1", "P2", "P3"]):
-            meta["raw_title"] = line.strip()
-            m_test = re.search(r'(?:Teste|Prova|Exame|P)\s*[-–]?\s*(\d+)', line, re.IGNORECASE)
-            if m_test:
-                meta["exam"] = f"Teste {m_test.group(1)}"
-            m_year = re.search(r'(?:20\d{2})', line)
-            if m_year:
-                meta["year"] = int(m_year.group(0))
-            break
-            
-    return meta
+# ─── Parsing ──────────────────────────────────────────────────────────────────
 
-def parse_questions(text: str, force_type: str = "auto") -> list[dict]:
-    """
-    Segmenta o texto em questões e alternativas.
-    Identifica automaticamente questões de múltipla escolha vs dissertativas abertas.
-    """
+
+@dataclass
+class ExamInfo:
+    exam: str | None
+    year: int | None
+
+    def slug(self) -> str:
+        if not self.exam or not self.year:
+            raise CliError("avaliação ou ano não detectados: informe --exam e --year")
+        return f"{re.sub(r'[^a-z0-9]+', '-', self.exam.lower()).strip('-')}-{self.year}"
+
+
+@dataclass
+class Question:
+    number: int
+    points: str | None
+    type: str
+    statement: str
+    options: list[dict[str, str]] = field(default_factory=list)
+
+
+def detect_exam(filename: str, text: str) -> ExamInfo:
+    """Exam name and year from the file name first, then from the first lines of the PDF."""
+    sources = [re.sub(r"[_-]+", " ", Path(filename).stem), "\n".join(text.splitlines()[:15])]
+    exam = year = None
+    for source in sources:
+        for pattern, template in EXAM_PATTERNS:
+            match = pattern.search(source) if exam is None else None
+            if match:
+                groups = match.groups()
+                word = groups[0].capitalize() if len(groups) == 2 else ""
+                exam = template.format(word=word, num=groups[-1], upper=groups[0].upper())
+        if year is None and (match := YEAR.search(source)):
+            year = int(match.group(1))
+    return ExamInfo(exam, year)
+
+
+def question_starts(text: str) -> list[tuple[int, int]]:
+    """(number, offset) of question headings, keeping only the sequence 1, 2, 3... to skip numbered lists."""
+    starts: list[tuple[int, int]] = []
+    for match in QUESTION_START.finditer(text):
+        number = int(next(group for group in match.groups() if group))
+        if number == len(starts) + 1:
+            starts.append((number, match.start()))
+    return starts
+
+
+def split_options(block: str) -> tuple[str, list[dict[str, str]]]:
+    """Statement and options when the block has consecutive options (a), (b), (c)..."""
+    matches = list(OPTION_START.finditer(block))
+    labels = [m.group(1).lower() for m in matches]
+    expected = [chr(ord("a") + i) for i in range(len(labels))]
+    if len(matches) < MIN_MULTIPLE_CHOICE_OPTIONS or labels != expected:
+        return block, []
+    options = []
+    for i, match in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(block)
+        options.append({"label": match.group(1).upper(), "text": " ".join(block[match.end() : end].split())})
+    return block[: matches[0].start()], options
+
+
+def parse_questions(text: str, force_type: str) -> list[Question]:
+    starts = question_starts(text)
     questions = []
-    
-    q_pattern = re.compile(
-        r'^\s*(?:Questão\s+)?([1-9]\d?)(?:ª\s*Questão|\.)?\s*(?:\((\d+[,.]\d+)\s*(?:pontos|pts)?\))?\s*[:\-]?\s*(.*)$',
-        re.MULTILINE | re.IGNORECASE
-    )
-    
-    matches = list(q_pattern.finditer(text))
-    if not matches:
-        return questions
-        
-    for i in range(len(matches)):
-        match = matches[i]
-        q_num = int(match.group(1))
-        pts = match.group(2) if match.group(2) else "2,5"
-        start_idx = match.start()
-        end_idx = matches[i + 1].start() if i + 1 < len(matches) else len(text)
-        
-        q_block = text[start_idx:end_idx].strip()
-        
-        if force_type == 'discursiva' or force_type == 'auto':
-            stmt_clean = re.sub(r'^\s*(?:Questão\s+)?[1-9]\d?(?:ª\s*Questão|\.)?\s*(?:\(\d+[,.]\d+\s*(?:pontos|pts)?\))?\s*[:\-]?\s*', '', q_block, flags=re.IGNORECASE).strip()
-            has_options = bool(re.search(r'^\s*\([a-eA-E]\)\s+', q_block, re.MULTILINE))
-            if force_type == 'discursiva' or not has_options:
-                questions.append({
-                    "number": q_num,
-                    "points": pts,
-                    "type": "discursiva",
-                    "statement": " ".join(stmt_clean.split()),
-                    "options": []
-                })
-                continue
-        
-        opt_pattern = re.compile(r'^\s*\(([a-eA-E])\)\s*(.*)$', re.MULTILINE)
-        opt_matches = list(opt_pattern.finditer(q_block))
-        
-        options = []
-        q_type = "multipla_escolha" if (len(opt_matches) >= 2 and force_type != "discursiva") else "discursiva"
-        if force_type == "multipla_escolha":
-            q_type = "multipla_escolha"
-            
-        if opt_matches and q_type == "multipla_escolha":
-            stmt_end = opt_matches[0].start()
-            statement = q_block[:stmt_end].strip()
-            stmt_clean = re.sub(r'^\s*(?:Questão\s+)?[1-9]\d?\.\s*(?:\(\d+[,.]\d+\s*(?:pontos|pts)?\))?\s*', '', statement, flags=re.IGNORECASE).strip()
-            
-            for j, o_m in enumerate(opt_matches):
-                o_label = o_m.group(1).upper()
-                o_start = o_m.start()
-                o_end = opt_matches[j + 1].start() if j + 1 < len(opt_matches) else len(q_block)
-                o_text = q_block[o_start:o_end].strip()
-                o_clean = re.sub(r'^\s*\([a-eA-E]\)\s*', '', o_text).strip()
-                o_clean = " ".join(o_clean.split())
-                options.append({"label": o_label, "text": o_clean})
-        else:
-            stmt_clean = re.sub(r'^\s*(?:Questão\s+)?[1-9]\d?\.\s*(?:\(\d+[,.]\d+\s*(?:pontos|pts)?\))?\s*', '', q_block, flags=re.IGNORECASE).strip()
-            stmt_clean = " ".join(stmt_clean.split())
-            
-        questions.append({
-            "number": q_num,
-            "points": pts,
-            "type": q_type,
-            "statement": " ".join(stmt_clean.split()),
-            "options": options
-        })
-        
+    for i, (number, offset) in enumerate(starts):
+        end = starts[i + 1][1] if i + 1 < len(starts) else len(text)
+        block = QUESTION_START.sub("", text[offset:end], count=1)
+        points_match = QUESTION_POINTS.search(block.split("\n", 1)[0])
+        statement, options = split_options(block)
+        if force_type == "discursiva":
+            statement, options = block, []
+        q_type = force_type if force_type != "auto" else ("multipla_escolha" if options else "discursiva")
+        points = next((group for group in points_match.groups() if group), None) if points_match else None
+        statement = " ".join(QUESTION_POINTS.sub("", statement, count=1).split())
+        questions.append(Question(number, points, q_type, statement, options))
     return questions
 
-def generate_question_slug(meta: dict, q_num: int) -> str:
-    exam_clean = re.sub(r'[^a-zA-Z0-9]', '-', meta['exam'].lower())
-    exam_clean = re.sub(r'-+', '-', exam_clean).strip('-')
-    return f"{exam_clean}-{meta['year']}-q{q_num}"
 
-def main():
-    parser = argparse.ArgumentParser(description="Extrator e Gerador de Esqueletos de Questões (Skill explain-question)")
-    subparsers = parser.add_subparsers(dest="command", required=True)
-    
-    # Subcomando: inspect
-    p_inspect = subparsers.add_parser("inspect", help="Inspeciona e exibe estrutura de questões de um PDF")
-    p_inspect.add_argument("pdf_path", help="Caminho para o arquivo PDF")
-    p_inspect.add_argument("--type", choices=["auto", "multipla_escolha", "discursiva"], default="auto", help="Forçar tipo de questão")
-    
-    # Subcomando: dump-json
-    p_dump = subparsers.add_parser("dump-json", help="Extrai texto e metadados para formato JSON")
-    p_dump.add_argument("pdf_path", help="Caminho para o arquivo PDF")
-    p_dump.add_argument("--output", "-o", help="Arquivo JSON de destino (opcional)")
-    p_dump.add_argument("--type", choices=["auto", "multipla_escolha", "discursiva"], default="auto", help="Forçar tipo de questão")
-    
-    # Subcomando: render-pages
-    p_render = subparsers.add_parser("render-pages", help="Renderiza páginas do PDF em imagens PNG")
-    p_render.add_argument("pdf_path", help="Caminho para o arquivo PDF")
-    p_render.add_argument("--outdir", default="archive/pds/questoes", help="Diretório de saída")
-    p_render.add_argument("--dpi", type=int, default=150, help="Resolução DPI (padrão: 150)")
+# ─── Commands ─────────────────────────────────────────────────────────────────
 
-    # Subcomando: crop-figure
-    p_crop = subparsers.add_parser("crop-figure", help="Recorta figura de página PNG ou PDF com margem de segurança para fórmulas e legendas")
-    p_crop.add_argument("source", help="Arquivo de origem (PNG da página ou PDF)")
-    p_crop.add_argument("--out", "-o", required=True, help="Arquivo de destino PNG")
-    p_crop.add_argument("--page", type=int, default=1, help="Número da página (se PDF, 1-indexed)")
-    p_crop.add_argument("--top", type=int, help="Coordenada Y inicial aproximada (topo da fórmula/diagrama)")
-    p_crop.add_argument("--bottom", type=int, help="Coordenada Y final aproximada (base da legenda)")
-    p_crop.add_argument("--left", type=int, help="Coordenada X inicial (esquerda, opcional)")
-    p_crop.add_argument("--right", type=int, help="Coordenada X final (direita, opcional)")
-    p_crop.add_argument("--padding", type=int, default=25, help="Margem de respiro em pixels para não cortar símbolos matemáticos (padrão: 25px)")
-    
-    # Subcomando: scaffold
-    p_scaffold = subparsers.add_parser("scaffold", help="Gera esqueletos .mdx na pasta archive/<materia>/questoes")
-    p_scaffold.add_argument("pdf_path", help="Caminho para o arquivo PDF")
-    p_scaffold.add_argument("--materia", default="pds", help="Identificador da matéria (padrão: pds)")
-    p_scaffold.add_argument("--tag", default="teste-1", help="Tag ou avaliação da questão (ex: teste-1, teste-2, p1)")
-    p_scaffold.add_argument("--type", choices=["auto", "multipla_escolha", "discursiva"], default="auto", help="Tipo das questões")
-    
-    args = parser.parse_args()
-    
-    if args.command == "inspect":
-        text = extract_pdf_text(args.pdf_path)
-        meta = parse_exam_metadata(text, args.pdf_path)
-        questions = parse_questions(text, force_type=args.type)
-        print(f"=== {meta['exam']} ({meta['year']}) ===")
-        print(f"Total de questões detectadas: {len(questions)}")
-        for q in questions:
-            tipo_desc = "Múltipla Escolha" if q['type'] == "multipla_escolha" else "Dissertativa Aberta"
-            print(f"\nQuestão {q['number']} ({q['points']} pts) [{tipo_desc}]:")
-            print(f"  Enunciado: {q['statement'][:120]}...")
-            if q['type'] == "multipla_escolha":
-                print(f"  Alternativas: {len(q['options'])}")
-                for opt in q['options']:
-                    print(f"    ({opt['label']}) {opt['text'][:60]}")
-                    
-    elif args.command == "dump-json":
-        text = extract_pdf_text(args.pdf_path)
-        meta = parse_exam_metadata(text, args.pdf_path)
-        questions = parse_questions(text, force_type=args.type)
-        data = {
-            "metadata": meta,
-            "questions": questions
-        }
-        json_str = json.dumps(data, indent=2, ensure_ascii=False)
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                f.write(json_str)
-            print(f"Salvo em {args.output}")
-        else:
-            print(json_str)
-            
-    elif args.command == "render-pages":
-        imgs = render_pdf_pages(args.pdf_path, args.outdir, args.dpi)
-        print(f"{len(imgs)} páginas renderizadas:")
-        for img in imgs:
-            print(f"  {img}")
 
-    elif args.command == "crop-figure":
-        crop_figure(
-            args.source,
-            args.out,
-            page=args.page,
-            top=args.top,
-            bottom=args.bottom,
-            left=args.left,
-            right=args.right,
-            padding=args.padding
+MIN_WORDS_PER_PAGE = 15
+
+
+def read_exam(args: argparse.Namespace) -> tuple[PdfDocument, ExamInfo, list[Question]]:
+    doc = PdfDocument(args.pdf)
+    text = doc.full_text()
+    if len(text.split()) < MIN_WORDS_PER_PAGE * doc.page_count:
+        raise CliError(
+            f"{doc.path.name} quase não tem camada de texto (provável digitalização). "
+            + "Leia as páginas como imagem com `preview` e crie os arquivos manualmente"
         )
-            
-    elif args.command == "scaffold":
-        text = extract_pdf_text(args.pdf_path)
-        meta = parse_exam_metadata(text, args.pdf_path)
-        questions = parse_questions(text, force_type=args.type)
-        
-        out_dir = Path("archive") / args.materia / "questoes"
-        if not out_dir.parent.exists() and Path("../archive").exists():
-            out_dir = Path("../archive") / args.materia / "questoes"
-        out_dir.mkdir(parents=True, exist_ok=True)
-        
-        for q in questions:
-            slug = generate_question_slug(meta, q['number'])
-            file_path = out_dir / f"{slug}.mdx"
-            if file_path.exists():
-                print(f"[PULADO] Já existe: {file_path}")
-                continue
-                
-            safe_stmt = q['statement'].replace('"', '\\"')
-            
-            if q['type'] == "multipla_escolha":
-                opts_yaml = "options:\n"
-                for o in q['options']:
-                    safe_text = o['text'].replace('"', '\\"')
-                    opts_yaml += f'  - label: "{o["label"]}"\n    text: "{safe_text}"\n'
-                gabarito_yaml = 'correctOption: "A"\n'
-                conclusao_step = "Portanto, a alternativa correta é a **(A)**."
-            else:
-                opts_yaml = ""
-                gabarito_yaml = 'expectedAnswer: "" # Resposta esperada ou fórmula síntese\n'
-                conclusao_step = "Portanto, a resposta final deduzida é: ..."
+    detected = detect_exam(args.pdf, text)
+    info = ExamInfo(getattr(args, "exam", None) or detected.exam, getattr(args, "year", None) or detected.year)
+    return doc, info, parse_questions(text, args.type)
 
-            content = f"""---
-materia: "{args.materia}"
-tags:
-  - "{args.tag}"
-id: "{slug}"
-title: "{meta['exam']} - Questão {q['number']}"
-exam: "{meta['exam']}"
-year: {meta['year']}
-topic: "A definir"
-topicSlug: "cap-1-introducao"
-difficulty: "Médio"
-type: "{q['type']}"
-statement: "{safe_stmt}"
-{opts_yaml}{gabarito_yaml}---
+
+def cmd_inspect(args: argparse.Namespace) -> None:
+    doc, info, questions = read_exam(args)
+    if args.json:
+        payload = {"exam": info.exam, "year": info.year, "questions": [asdict(q) for q in questions]}
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return
+    print(f"=== {doc.path.name} ({doc.page_count} páginas) ===")
+    print(f"Avaliação: {info.exam or 'NÃO DETECTADA'} | Ano: {info.year or 'NÃO DETECTADO'}")
+    print(f"Questões detectadas: {len(questions)} (heurística: confirme no PDF)")
+    sparse = [str(n) for n, page in enumerate(doc.pages_text(1, doc.page_count), start=1) if len(page.split()) < MIN_WORDS_PER_PAGE]
+    if sparse:
+        print(f"Páginas com pouco texto (figuras ou trechos digitalizados; veja com `preview`): {', '.join(sparse)}")
+    for q in questions:
+        kind = "Múltipla escolha" if q.type == "multipla_escolha" else "Dissertativa"
+        points = f", {q.points} pts" if q.points else ""
+        print(f"\nQuestão {q.number} [{kind}{points}]")
+        print(f"  {q.statement[:160]}{'...' if len(q.statement) > 160 else ''}")
+        for option in q.options:
+            print(f"    ({option['label']}) {option['text'][:70]}")
+    if not questions:
+        print("\nNenhuma questão reconhecida: leia o PDF com `text`/`preview` e crie os arquivos manualmente.")
+
+
+def yaml_string(value: str) -> str:
+    """YAML double-quoted scalar; JSON escaping is valid YAML and keeps LaTeX backslashes intact."""
+    return json.dumps(value, ensure_ascii=False)
+
+
+def scaffold_content(question: Question, question_id: str, info: ExamInfo, materia: str, tag: str) -> str:
+    todo = SCAFFOLD_MARKER
+    lines = [
+        "---",
+        f"materia: {yaml_string(materia)}",
+        "tags:",
+        f"  - {yaml_string(tag)}",
+        f"id: {yaml_string(question_id)}",
+        f"title: {yaml_string(f'{todo}: título descritivo do assunto da questão')}",
+        f"exam: {yaml_string(info.exam or '')}",
+        f"year: {info.year}",
+        f"topic: {yaml_string(todo)}",
+        f"topicSlug: {yaml_string(todo)}",
+        f'difficulty: "Médio"  # {todo}: Fácil | Médio | Difícil',
+        f'type: "{question.type}"',
+        f"# {todo}: revise o enunciado extraído (fórmulas em KaTeX, figuras em image:)",
+        f"statement: {yaml_string(question.statement)}",
+    ]
+    if question.type == "multipla_escolha":
+        lines.append("options:")
+        for option in question.options:
+            lines += [f"  - label: {yaml_string(option['label'])}", f"    text: {yaml_string(option['text'])}"]
+        lines.append(f"correctOption: {yaml_string(todo)}")
+        conclusion = f"{todo}: Portanto, a alternativa correta é a **(X)**."
+    else:
+        lines.append(f"expectedAnswer: {yaml_string(todo)}")
+        conclusion = f"{todo}: resposta final de cada item."
+    body = f"""---
 
 <Theory>
 
 ### Fundamentação Teórica Necessária
 
-*Apresente detalhadamente toda a teoria, propriedades matemáticas, teoremas e fórmulas necessárias para solucionar a questão (sem antecipar a resposta final).*
-
-#### 1. Conceitos Fundamentais
-...
-
-#### 2. Propriedades e Relações Matemáticas
-...
+{todo}: teoria completa necessária para resolver a questão, sem valores do enunciado.
 
 </Theory>
 
@@ -361,22 +230,66 @@ statement: "{safe_stmt}"
 
 ### Resolução Passo a Passo
 
-*Desenvolva a solução da questão passo a passo com rigor analítico, justificando cada passagem matemática.*
+#### 1. Análise dos Dados
 
-#### 1. Análise e Identificação dos Dados
-...
+{todo}
 
-#### 2. Desenvolvimento Algébrico / Demonstração
-...
+#### 2. Desenvolvimento
 
-#### 3. Conclusão e Gabarito
-{conclusao_step}
+{todo}
+
+#### 3. Conclusão
+
+{conclusion}
 
 </Resolution>
 """
-            with open(file_path, "w", encoding="utf-8") as f:
-                f.write(content)
-            print(f"[CRIADO] {file_path}")
+    return "\n".join(lines) + "\n" + body
+
+
+def cmd_scaffold(args: argparse.Namespace) -> None:
+    subject_dir = require_subject(args.materia)
+    _, info, questions = read_exam(args)
+    exam_slug = info.slug()
+    if not questions:
+        raise CliError("nenhuma questão reconhecida; crie os arquivos manualmente a partir do PDF")
+    out_dir = subject_dir / "questoes"
+    out_dir.mkdir(exist_ok=True)
+    for question in questions:
+        question_id = f"{exam_slug}-q{question.number}"
+        target = out_dir / f"{question_id}.mdx"
+        if target.exists():
+            print(f"[PULADO] já existe: {target.relative_to(REPO_ROOT)}")
+            continue
+        target.write_text(scaffold_content(question, question_id, info, args.materia, args.tag), encoding="utf-8")
+        print(f"[CRIADO] {target.relative_to(REPO_ROOT)}")
+    print(f"\nPreencha todo {SCAFFOLD_MARKER} e valide com: npm run validate:docs -- {out_dir.relative_to(REPO_ROOT)}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Extração de questões de provas e figuras para a skill explain-question.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    types = ["auto", "multipla_escolha", "discursiva"]
+
+    p = sub.add_parser("inspect", help="detecta avaliação, ano e questões do PDF")
+    p.add_argument("pdf")
+    p.add_argument("--type", choices=types, default="auto", help="força o tipo das questões")
+    p.add_argument("--json", action="store_true", help="saída estruturada em JSON (stdout)")
+    p.set_defaults(handler=cmd_inspect)
+
+    p = sub.add_parser("scaffold", help="cria esqueletos .mdx em archive/<materia>/questoes/")
+    p.add_argument("pdf")
+    p.add_argument("--materia", required=True, help="slug da matéria (pasta em archive/ com materia.json)")
+    p.add_argument("--tag", required=True, help="tag da avaliação, ex.: p1, teste-2")
+    p.add_argument("--exam", help="nome da avaliação, ex.: P1 (padrão: detectado)")
+    p.add_argument("--year", type=int, help="ano da avaliação (padrão: detectado)")
+    p.add_argument("--type", choices=types, default="auto", help="força o tipo das questões")
+    p.set_defaults(handler=cmd_scaffold)
+
+    add_reading_commands(sub)
+    add_figure_commands(sub, QUESTION_FIGURES)
+    return parser
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(run_cli(build_parser()))

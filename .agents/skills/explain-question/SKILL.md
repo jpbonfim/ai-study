@@ -99,33 +99,39 @@ expectedAnswer: "H(z) = (1 + (1/3)z^-1)/(1 - (1/2)z^-1); ROC: |z| > 1/2; h[n] = 
 
 ## 4. Script Utilitário
 
-Use o script `.agents/skills/explain-question/scripts/extract_question.py` para parse e geração.
+`.agents/skills/explain-question/scripts/extract_question.py` é a única ferramenta para ler provas e extrair figuras; não crie scripts próprios. Requer `poppler-utils` e `Pillow`; se faltar algo, o script informa como instalar.
 
-Comandos:
 ```bash
-# 1. Inspecionar questões e detectar automaticamente tipo (múltipla escolha vs dissertativa)
+# Avaliação, ano e questões detectadas (heurística: confirme sempre no PDF); --json para saída estruturada
 python3 .agents/skills/explain-question/scripts/extract_question.py inspect <arquivo.pdf>
 
-# 2. Forçar interpretação como dissertativa aberta
-python3 .agents/skills/explain-question/scripts/extract_question.py inspect <arquivo.pdf> --type discursiva
+# Texto completo, com marcador de página
+python3 .agents/skills/explain-question/scripts/extract_question.py text <arquivo.pdf> --pages 1-2
 
-# 3. Renderizar páginas em PNG para recorte de figuras e diagramas esquemáticos
-python3 .agents/skills/explain-question/scripts/extract_question.py render-pages <arquivo.pdf> --outdir archive/<materia>/questoes
+# Prévia com grade de porcentagem, gravada em pasta temporária FORA do repositório
+python3 .agents/skills/explain-question/scripts/extract_question.py preview <arquivo.pdf> --pages 1
 
-# 4. Recortar figura preservando fórmulas superiores e contexto matemático
-python3 .agents/skills/explain-question/scripts/extract_question.py crop-figure <arquivo.pdf> --out archive/<materia>/questoes/sistema-amostragem-figura1.png --page 1 --top 770 --bottom 1540 --padding 25
+# Recorte de figura: --box ESQUERDA,TOPO,DIREITA,BASE em % da página, lidos na prévia
+python3 .agents/skills/explain-question/scripts/extract_question.py crop <arquivo.pdf> --page 1 --box 5,30,95,62 --output archive/<materia>/questoes/<id>-circuito.png
 
-# 5. Exportar estrutura completa das questões em JSON
-python3 .agents/skills/explain-question/scripts/extract_question.py dump-json <arquivo.pdf> -o <diretorio-temporario>/questoes.json
+# Imagem raster embutida (sem --index lista as da página) e página inteira como figura
+python3 .agents/skills/explain-question/scripts/extract_question.py extract-embedded <arquivo.pdf> --page 2 --index 0 --output archive/<materia>/questoes/<id>-grafico.png
+python3 .agents/skills/explain-question/scripts/extract_question.py render-page <arquivo.pdf> --page 3 --output archive/<materia>/questoes/<id>-diagrama.png
 
-# 6. Gerar esqueletos .mdx prontos em archive/<materia>/questoes/
-python3 .agents/skills/explain-question/scripts/extract_question.py scaffold <arquivo.pdf> --materia <materia>
+# Esqueletos .mdx em archive/<materia>/questoes/ (--exam/--year quando não forem detectados)
+python3 .agents/skills/explain-question/scripts/extract_question.py scaffold <arquivo.pdf> --materia <materia> --tag <tag>
 ```
 
+**Sobre o `inspect` e o `scaffold`:**
+- A detecção de questões e do tipo (múltipla escolha exige ao menos 4 alternativas consecutivas) é heurística; confira número, tipo e enunciado no PDF.
+- Páginas digitalizadas não têm texto: o `inspect` as aponta e você as lê com `preview`.
+- O `scaffold` nunca sobrescreve arquivos e marca com `TODO-SCAFFOLD` tudo o que precisa ser preenchido: título, tópico, dificuldade, gabarito, teoria, resolução e o enunciado extraído (que deve ser revisado, com fórmulas em KaTeX). O `npm run validate:docs` rejeita qualquer marcador restante.
+
 **Regras de Recorte de Figuras:**
-- **Preserve Fórmulas:** O recorte nunca deve começar rente à primeira linha de desenho. Englobe equações definidoras superiores, limites e contexto matemático associado.
-- **Margem de Segurança:** Use `--padding 25` para evitar cortes em sobrescritos e acentos matemáticos.
+- **Preserve Fórmulas:** Use uma caixa folgada, que englobe as equações definidoras acima da figura, limites e contexto matemático associado; o script apara o branco que sobrar.
 - **Legendas:** Inclua a legenda original na base ("Figura X: ...").
+- **Destino e nome (impostos pelo script):** apenas em `archive/<materia>/questoes/`, kebab-case `.png` com o id da questão como prefixo; nada é sobrescrito sem `--force`.
+- Abra a imagem gerada e confira o recorte antes de referenciá-la.
 
 ## 5. Diretrizes de Redação
 
