@@ -30,7 +30,7 @@ PREVIEW_DIR = Path(tempfile.gettempdir()) / "ai-study-previews"
 FIGURE_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.png$")
 WHITE_THRESHOLD = 245
 DEFAULT_DPI = 200
-PREVIEW_DPI = 100
+PREVIEW_DPI = 150
 DEFAULT_MAX_WIDTH = 1600
 DEFAULT_PADDING = 12
 MIN_EMBEDDED_SIZE = 150
@@ -187,20 +187,20 @@ class PdfDocument:
         return picture
 
 
-def parse_page_range(spec: str, page_count: int) -> list[int]:
-    """'3', '3-7' or '1,4-6' → sorted page list, validated against the document."""
+def parse_page_range(spec: str, page_count: int, unit: str = "páginas") -> list[int]:
+    """'3', '3-7' or '1,4-6' → sorted 1-based list (pages, or notebook cells), validated against the count."""
     pages: set[int] = set()
     for part in spec.split(","):
         part = part.strip()
         match = re.fullmatch(r"(\d+)(?:-(\d+))?", part)
         if not match:
-            raise CliError(f"intervalo de páginas inválido: '{part}' (use 3, 3-7 ou 1,4-6)")
+            raise CliError(f"intervalo de {unit} inválido: '{part}' (use 3, 3-7 ou 1,4-6)")
         start = int(match.group(1))
         end = int(match.group(2) or start)
         if start > end:
-            raise CliError(f"intervalo de páginas invertido: '{part}'")
+            raise CliError(f"intervalo de {unit} invertido: '{part}'")
         if start < 1 or end > page_count:
-            raise CliError(f"páginas {part} fora do intervalo do documento (1 a {page_count})")
+            raise CliError(f"{unit} {part} fora do intervalo do documento (1 a {page_count})")
         pages.update(range(start, end + 1))
     return sorted(pages)
 
