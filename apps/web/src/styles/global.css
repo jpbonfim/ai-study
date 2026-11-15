@@ -921,6 +921,73 @@ html.theme-oled {
   background-color: var(--alert-accent) !important;
 }
 
+/* Deduções recolhíveis (<Derivation>): <details> nativo, fechado por padrão */
+.derivation {
+  margin: 1.25rem 0;
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 8px;
+  background-color: var(--bg-subtle);
+}
+
+.derivation-title {
+  display: block;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.derivation-title::-webkit-details-marker {
+  display: none;
+}
+
+.derivation-title::before {
+  content: "";
+  display: inline-block;
+  margin: 0 0.7rem 0.12rem 0.1rem;
+  vertical-align: middle;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.derivation[open] > .derivation-title::before {
+  transform: rotate(45deg);
+}
+
+.derivation-title:hover {
+  color: var(--accent);
+}
+
+.derivation-title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.derivation-content {
+  padding: 0 1.1rem 0.9rem;
+  border-top: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.derivation-content > :first-child {
+  margin-top: 0.85rem;
+}
+
+.derivation-content > :last-child {
+  margin-bottom: 0;
+}
+
 /* Caixas de Teorema e Definição Acadêmica */
 .academic-box {
   border: 1px solid var(--border-subtle);

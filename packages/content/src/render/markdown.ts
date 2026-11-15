@@ -1,6 +1,7 @@
 import { Marked } from 'marked';
 import { renderAlerts } from './alerts';
 import { renderBlockDiagramHtml } from './block-diagram';
+import { expandDerivations } from './derivation';
 import {
   type DisplayMathGroup,
   findDisplayMathGroups,
@@ -54,7 +55,7 @@ const BLOCK_DIAGRAM_TAG =
   /(?:<p>\s*)?<[Bb]lock[Dd]iagram\b([^>]*?)(?:\/>|>(.*?)<\/[Bb]lock[Dd]iagram>)(?:\s*<\/p>)?/gis;
 
 /**
- * Renders a markdown body (GFM + KaTeX math + alerts + `<BlockDiagram>`) to HTML.
+ * Renders a markdown body (GFM + KaTeX math + alerts + `<BlockDiagram>` + `<Derivation>`) to HTML.
  *
  * Math is tokenized before markdown parsing so that markdown never mangles LaTeX
  * (underscores, asterisks, backslashes); code is protected first so `$` inside code stays literal.
@@ -77,6 +78,9 @@ export function renderMarkdown(content: string, options: MarkdownRenderOptions):
     inlineCodes.push(match);
     return `%%KATEX_INLINE_CODE_${inlineCodes.length - 1}%%`;
   });
+
+  // 0.75 Collapsible derivations, before math so their titles and content keep KaTeX.
+  text = expandDerivations(text);
 
   // 1. Display math, grouping contiguous equations. Replaced back to front to keep offsets valid.
   const groupHtml = new Map<number, string>();
