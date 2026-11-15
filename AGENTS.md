@@ -14,7 +14,7 @@ npm run check             # typecheck, lint e testes unitários/de integração
 npm run build             # build de produção (apps/web/dist + apps/server/dist/server.mjs)
 ```
 
-O deploy gera uma release localmente e a ativa na VPS (`scripts/deploy.sh`); veja `docs/deploy.md`.
+O deploy gera uma release localmente e a ativa na VPS (`scripts/deploy.sh`); um servidor novo é configurado e recebe o primeiro deploy com `scripts/bootstrap-vps.sh`; veja `docs/deploy.md`.
 
 ## Skills
 

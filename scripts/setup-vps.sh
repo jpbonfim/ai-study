@@ -24,22 +24,21 @@ PROVISION_SCRIPT="${SCRIPT_DIR}/provision-vps.sh"
 echo "==> [1/4] Validando a configuração..."
 SETUP_VPS_CONFIG="${CONFIG_FILE}" bash "${PROVISION_SCRIPT}" --check-config
 
-# One authenticated SSH connection shared by every step (OpenSSH multiplexing).
-CONTROL_DIR="$(mktemp -d)"
-SSH_OPTIONS=(-o "ControlPath=${CONTROL_DIR}/connection")
+# One authenticated SSH connection shared by every step (see scripts/lib/ssh-connection.sh).
+# shellcheck source=scripts/lib/ssh-connection.sh
+source "${SCRIPT_DIR}/lib/ssh-connection.sh"
 REMOTE_DIR=""
 cleanup() {
   if [ -n "${REMOTE_DIR}" ]; then
     # shellcheck disable=SC2029 # REMOTE_DIR is expanded here on purpose
     ssh "${SSH_OPTIONS[@]}" "${DESTINATION}" "rm -rf '${REMOTE_DIR}'" 2>/dev/null || true
   fi
-  ssh "${SSH_OPTIONS[@]}" -O exit "${DESTINATION}" 2>/dev/null || true
-  rm -rf "${CONTROL_DIR}"
+  ssh_connection_close
 }
 trap cleanup EXIT
 
 echo "==> [2/4] Conectando a ${DESTINATION}..."
-ssh "${SSH_OPTIONS[@]}" -o ControlMaster=yes -o ServerAliveInterval=30 -fN "${DESTINATION}"
+ssh_connection_open "${DESTINATION}"
 
 echo "==> [3/4] Enviando os arquivos do setup..."
 # Private to the SSH user (mktemp creates it with mode 700); removed by cleanup.

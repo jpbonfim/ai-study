@@ -340,10 +340,10 @@ print_next_steps() {
 ============================================================
 [✓] VPS configurado.
 ============================================================
-Próximos passos (detalhes em docs/deploy.md):
+Próximos passos (detalhes em docs/deploy.md; o bootstrap-vps.sh já faz o 1 e o 2):
 
-1. Crie ${APP_DIR}/.env a partir do .env.example (ADMIN_PASSWORD e SESSION_SECRET fortes,
-   DATA_DIR=./data, HOST=127.0.0.1) — ou traga o .env e o data/ do servidor antigo.
+1. Crie ${APP_DIR}/.env a partir do scripts/production.env.example (ADMIN_PASSWORD forte)
+   — ou traga o .env e o data/ do servidor antigo.
 2. Na sua máquina: scripts/deploy.sh <usuario>@<ip-do-vps>
 3. Acesse https://${SITE_ADDRESS}${scheme_note}
 ============================================================

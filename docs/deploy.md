@@ -19,7 +19,27 @@ reinicia o serviço. Nada aqui foi executado no servidor ainda.
   `APP_ROOT=/opt/study-site` e `EnvironmentFile=/opt/study-site/.env`.
 - **Caddy**: serve `app/web` (SPA) e encaminha `/api/*` e `/admin/api/*` para `127.0.0.1:3000`.
 
-## Servidor novo (ou migração para outro VPS)
+## Servidor novo em um comando
+
+`scripts/bootstrap-vps.sh <usuario>@<ip>` faz o setup (abaixo) e o primeiro deploy em seguida,
+instalando o environment de produção `scripts/production.env` como `/opt/study-site/.env`. As duas
+configurações são validadas na sua máquina antes de qualquer mudança no servidor, e a senha SSH é
+pedida uma única vez (a do sudo, uma vez no setup e outra na ativação).
+
+```bash
+cp scripts/setup-vps.conf.example scripts/setup-vps.conf      # SITE_ADDRESS, PORTS...
+cp scripts/production.env.example scripts/production.env      # ADMIN_PASSWORD (openssl rand -base64 24)
+scripts/bootstrap-vps.sh <usuario>@<ip-novo>
+```
+
+Nenhum dos dois arquivos é versionado. O `production.env` precisa de uma `ADMIN_PASSWORD` com pelo
+menos 12 caracteres (o admin é criado com ela na primeira inicialização), `HOST=127.0.0.1` e
+`PORT=3000` (o Caddy encaminha para lá). Pode rodar de novo depois de uma falha. Se o `.env` do
+servidor for diferente do local, o anterior fica em `backups/env.<data>`. Para atualizar o
+environment em um deploy normal: `DEPLOY_ENV_FILE=scripts/production.env scripts/deploy.sh
+<usuario>@<ip>`.
+
+## Servidor novo, passo a passo (ou migração para outro VPS)
 
 `scripts/setup-vps.sh <usuario>@<ip>` roda na sua máquina: valida a configuração, envia
 `scripts/provision-vps.sh` ao servidor por SSH, executa com sudo e apaga os arquivos enviados. O
