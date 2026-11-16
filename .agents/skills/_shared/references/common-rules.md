@@ -112,7 +112,9 @@ correctOption: "A"
 # Para discursiva:
 expectedAnswer: "<resposta>"  # opcional
 # Imagens:
-image: "./<figura>.png"       # opcional
+images:                       # opcional; sem caption, o app exibe "Diagrama esquemático oficial da questão"
+  - src: "./<id>-<figura>.png"
+    caption: "<descrição da figura>"
 ---
 ```
 

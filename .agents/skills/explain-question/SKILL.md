@@ -156,7 +156,10 @@ python3 .agents/skills/explain-question/scripts/extract_question.py scaffold <ar
 
 ### Na Seção `<Resolution>`:
 - Inicie identificando formalmente os dados e variáveis do enunciado.
+- **Gabarito oficial:** quando houver, sua resolução deve chegar a ele. Se não chegar, presuma primeiro que o erro é seu: releia o enunciado e as figuras como imagem (`preview --dpi 200`), conferindo o que cada grandeza representa. Só trate o gabarito como errado se uma conta mostrar o erro (ex.: um dado do enunciado diferente do usado na resolução oficial). Nesse caso, resolva com o valor correto, mostre em uma frase onde está a diferença e relate ao usuário. Nunca apresente como divergência uma questão de interpretação.
+- Escreva para o estudante: nada de notas sobre o processo de produção ("este estudo", "a conta deste resumo"); dúvidas e divergências vão para o relato ao usuário.
 - Apresente todas as passagens matemáticas intermediárias (sem saltos abruptos).
+- **Múltipla escolha ou dissertativa:** itens rotulados (a), (b), (c)... que pedem algo ("Calcule", "Determine") são itens de uma questão dissertativa, não alternativas, mesmo que o `inspect` os classifique de outro jeito.
 - **Múltipla escolha:** Analise por que a correta é verdadeira e por que as distratoras mais atraentes são falsas. Conclua obrigatoriamente com: `Portanto, a alternativa correta é a **(X)**.`
 - **Dissertativa:** Estruture em itens `#### Item (a)`, `#### Item (b)`, destacando a resposta final de forma clara e inequívoca.
 
