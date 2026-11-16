@@ -53,13 +53,14 @@ QUESTION_POINTS = re.compile(
 )
 OPTION_START = re.compile(r"^[ \t]*\(?([a-eA-E])\)[ \t]+", re.MULTILINE)
 MIN_MULTIPLE_CHOICE_OPTIONS = 4
+ITEM_POINTS = re.compile(r"\(\s*\d+(?:[,.]\d+)?\s*(?:pontos?|pts?)?\s*\)", re.IGNORECASE)
 
 EXAM_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(teste|prova|lista)\s*[-_ ]?\s*(\d{1,2})\b", re.IGNORECASE), "{word} {num}"),
     (re.compile(r"\bp\s*[-_]?\s*(\d)\b", re.IGNORECASE), "P{num}"),
     (re.compile(r"\b(psub|prec|exame|rec)\b", re.IGNORECASE), "{upper}"),
 ]
-YEAR = re.compile(r"\b(20\d{2})\b")
+YEAR = re.compile(r"(?<!\d)(20\d{2})(?!\d)")  # also inside names like "P1-2025gabarito"
 
 
 # ─── Parsing ──────────────────────────────────────────────────────────────────
@@ -122,6 +123,9 @@ def split_options(block: str) -> tuple[str, list[dict[str, str]]]:
     for i, match in enumerate(matches):
         end = matches[i + 1].start() if i + 1 < len(matches) else len(block)
         options.append({"label": match.group(1).upper(), "text": " ".join(block[match.end() : end].split())})
+    # Items of an open question carry their own points ("a) (0,5 ponto) Calcule..."); alternatives never do.
+    if sum(bool(ITEM_POINTS.match(option["text"])) for option in options) * 2 >= len(options):
+        return block, []
     return block[: matches[0].start()], options
 
 
