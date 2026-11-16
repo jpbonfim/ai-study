@@ -55,7 +55,7 @@ export function archiveRoutes(deps: ArchiveRouteDeps) {
     const slug = c.req.param('slug') ?? '';
     if (!ownerId) return jsonError(c, 400, 'Dono inválido.');
     if (!deps.access.canRead(currentUser(c), ownerId, slug)) return jsonError(c, 403, 'Acesso negado');
-    const dir = deps.store.subjectDir(ownerId, slug);
+    const dir = deps.catalog.locateSubjectDir(ownerId, slug);
     return dir ? { dir, slug } : jsonError(c, 404, 'Matéria não encontrada.');
   }
 
@@ -85,7 +85,7 @@ export function archiveRoutes(deps: ArchiveRouteDeps) {
     const subject = readableSubjectDir(c);
     if (subject instanceof Response) return subject;
     const ownerId = parsePositiveInt(c.req.param('ownerId')) as number;
-    const name = deps.catalog.readSubject(ownerId, subject.slug)?.name ?? subject.slug;
+    const name = deps.catalog.findSubject(ownerId, subject.slug)?.name ?? subject.slug;
     return c.json({ name, ...buildOfflineExport(subject.dir) });
   });
 
@@ -97,7 +97,7 @@ export function archiveRoutes(deps: ArchiveRouteDeps) {
     if (!deps.access.canRead(currentUser(c), ownerId, slug))
       return c.text('Acesso negado a este recurso de mídia', 403);
 
-    const base = deps.store.subjectDir(ownerId, slug);
+    const base = deps.catalog.locateSubjectDir(ownerId, slug);
     if (!base) return c.text('Arquivo não encontrado', 404);
     let file: string | null = null;
     try {

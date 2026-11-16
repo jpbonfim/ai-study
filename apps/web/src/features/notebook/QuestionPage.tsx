@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { renderQuestionPage } from '../../render/render-client';
+import { shouldShowExampleSubject } from '../settings/reading-settings';
 import { buildChapterEntries, buildQuestionEntries, buildTagOptions, buildToc, namespacedTag } from './notebook-model';
 import { StudyLayout } from './StudyLayout';
 import { useStudyState } from './study-state';
@@ -68,7 +69,9 @@ export function QuestionPage({ session }: { session: SessionInfo }) {
   const [params] = useSearchParams();
   const notebook = useNotebook(slug, parseOwnerParam(params.get('owner')));
   if (notebook.isPending) return null;
-  if (notebook.error || !notebook.data) return <Navigate to="/?error=materia_nao_encontrada" replace />;
+  if (notebook.error || !notebook.data || (notebook.data.subject.isExample && !shouldShowExampleSubject())) {
+    return <Navigate to="/?error=materia_nao_encontrada" replace />;
+  }
   const question = resolveQuestion(notebook.data, questionId, parseOwnerParam(params.get('q_owner')));
   if (!question) return <Navigate to={`/${slug}/questoes?error=questao_nao_encontrada`} replace />;
   return (

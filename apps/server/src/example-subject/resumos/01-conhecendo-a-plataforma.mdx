@@ -1,0 +1,55 @@
+---
+materia: "exemplo"
+tags:
+  - "exemplo"
+title: "Capítulo 1: Conhecendo a Plataforma"
+topic: "Como a plataforma funciona"
+chapter: 1
+order: 1
+description: "O que é um caderno, como ele se organiza e como adicionar as suas próprias matérias."
+relatedQuestions:
+  - "exemplo-q1"
+sections:
+  - id: "exemplo-o-que-e"
+    title: "1.1 Esta é uma matéria de exemplo"
+  - id: "exemplo-organizacao"
+    title: "1.2 Como um caderno se organiza"
+  - id: "exemplo-adicionar"
+    title: "1.3 Adicionando a sua primeira matéria"
+---
+
+<div id="exemplo-o-que-e"></div>
+
+## 1.1 Esta é uma matéria de exemplo
+
+> [!IMPORTANT] Conteúdo apenas de demonstração
+> Esta matéria é fictícia e existe só para mostrar como a plataforma funciona enquanto a sua biblioteca está vazia. Ela **desaparece automaticamente** assim que você adicionar uma matéria real, e pode ser ocultada a qualquer momento em **Configurações**.
+
+Cada matéria da biblioteca reúne dois tipos de material:
+
+* **Cadernos teóricos:** capítulos contínuos com a teoria cobrada na disciplina, lidos em sequência como um livro.
+* **Questões resolvidas:** enunciados de provas e listas com a fundamentação teórica e a resolução passo a passo.
+
+<div id="exemplo-organizacao"></div>
+
+## 1.2 Como um caderno se organiza
+
+O conteúdo de cada matéria é separado por **avaliação** (por exemplo, P1, P2 ou uma lista de exercícios). Use o seletor no menu lateral para escolher qual avaliação estudar: o caderno passa a mostrar apenas os capítulos e questões daquela avaliação.
+
+O sumário do menu lateral acompanha a leitura e permite saltar direto para qualquer seção. As questões relacionadas a um capítulo aparecem ao longo do texto, como esta:
+
+<QuestionCard id="exemplo-q1" />
+
+<div id="exemplo-adicionar"></div>
+
+## 1.3 Adicionando a sua primeira matéria
+
+As matérias ficam em um acervo de arquivos organizado por pastas, uma por disciplina:
+
+| Pasta ou arquivo | Conteúdo |
+| --- | --- |
+| `materia.json` | Nome, código, instituição e tópicos da disciplina |
+| `resumos/` | Capítulos dos cadernos teóricos (`.mdx`) |
+| `questoes/` | Questões resolvidas (`.mdx`) e suas figuras |
+
+Envie o acervo pela página **Minha Conta**. Assim que houver ao menos uma matéria real na sua biblioteca, esta matéria de exemplo deixa de ser exibida.

@@ -288,13 +288,14 @@ export function SettingsPage(_props: { session: SessionInfo }) {
   const sidebar = useSidebar();
   const navigate = useNavigate();
   const subjectsQuery = useQuery({ queryKey: ['subjects'], queryFn: api.subjects });
-  const activeSubjects = useMemo(
-    () =>
-      [...(subjectsQuery.data?.own ?? []), ...(subjectsQuery.data?.shared ?? [])].filter((m) => m.status === 'active'),
-    [subjectsQuery.data],
-  );
-
   const [saved, setSaved] = useState<ReadingSettings>(loadSavedSettings);
+  const activeSubjects = useMemo(() => {
+    const data = subjectsQuery.data;
+    if (!data) return [];
+    const list = [...data.own, ...data.shared];
+    if (list.length === 0 && saved.showExampleSubject && data.example) list.push(data.example);
+    return list.filter((m) => m.status === 'active');
+  }, [subjectsQuery.data, saved.showExampleSubject]);
   const [draft, setDraft] = useState<ReadingSettings>(saved);
   const [status, setStatus] = useState<StatusMessage>(null);
   const [cacheInfo, setCacheInfo] = useState('Calculando tamanho...');
@@ -1114,12 +1115,58 @@ export function SettingsPage(_props: { session: SessionInfo }) {
                 </div>
               </div>
 
+              <Section
+                title="8. Matéria de Exemplo"
+                description="Mostra uma matéria fictícia de demonstração quando a sua biblioteca estiver vazia (desaparece automaticamente ao adicionar uma matéria real):"
+                badge={`${saved.showExampleSubject ? 'Ativado' : 'Desativado'} (Salvo)`}
+                badgeId="active-example-badge"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {(
+                    [
+                      [
+                        true,
+                        'Ativado (Padrão)',
+                        'Exibe a matéria de exemplo enquanto não houver matérias próprias ou compartilhadas.',
+                      ],
+                      [
+                        false,
+                        'Desativado',
+                        'Oculta a matéria de exemplo e mantém a biblioteca vazia até você adicionar uma matéria real.',
+                      ],
+                    ] as const
+                  ).map(([value, label, description]) => (
+                    <button
+                      key={String(value)}
+                      type="button"
+                      data-show-example={String(value)}
+                      onClick={() => update({ showExampleSubject: value })}
+                      className={optionClass(
+                        'example-opt-btn relative p-3.5 rounded-lg border text-left transition-all cursor-pointer bg-[var(--bg-page)]',
+                        draft.showExampleSubject === value,
+                      )}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm font-bold">{label}</span>
+                        <SavedTag
+                          className="example-status-tag text-[10px] font-mono px-1.5 py-0.5 rounded uppercase font-bold text-[var(--accent)] border border-[var(--accent)]"
+                          saved={saved.showExampleSubject === value}
+                        >
+                          Salvo
+                        </SavedTag>
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)] leading-relaxed">{description}</div>
+                    </button>
+                  ))}
+                </div>
+              </Section>
+
               <div className="p-6 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     {/* biome-ignore lint/a11y/noLabelWithoutControl: section heading markup kept as before. */}
                     <label className="font-bold text-[var(--text-primary)] text-base block">
-                      8. Armazenamento e Cache do Navegador
+                      9. Armazenamento e Cache do Navegador
                     </label>
                     <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                       Limpe os cadernos e metadados salvos localmente no seu navegador para liberar espaço e forçar a

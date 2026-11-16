@@ -18,6 +18,7 @@ export const STORAGE_KEYS = {
   mathMinSize: 'study_math_min_size',
   sidebarCollapsed: 'study_sidebar_collapsed',
   showOtherTags: 'study_show_other_tags',
+  showExampleSubject: 'study_show_example_subject',
   lastVisitedSubject: 'last_visited_subject',
   recentSubjects: 'study_recent_materias',
   lastCacheBust: 'study_last_cache_bust',

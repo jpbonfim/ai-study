@@ -41,7 +41,7 @@ export function createApp(config: AppConfig, db: AppDatabase): { app: Hono<AppEn
   const rateLimiter = new LoginRateLimiter(db, config.loginRateLimit.maxAttempts, config.loginRateLimit.windowMs);
   const access = new SubjectAccessPolicy(permissions);
   const documents = new DocumentIndex();
-  const catalog = new SubjectCatalog(store, documents, permissions, access);
+  const catalog = new SubjectCatalog(store, documents, permissions, access, config.exampleSubjectDir);
   const transfer = new ArchiveTransfer(store);
 
   const app = new Hono<AppEnv>();

@@ -1,0 +1,10 @@
+{
+  "slug": "exemplo",
+  "name": "Matéria de Exemplo",
+  "code": "EXEMPLO",
+  "institution": "Conteúdo de demonstração",
+  "period": "Exemplo",
+  "description": "Matéria fictícia que mostra como um caderno aparece na plataforma. Ela some assim que você adicionar a sua primeira matéria real.",
+  "status": "active",
+  "topics": ["Como a plataforma funciona", "Fórmulas e código", "Questões resolvidas"]
+}

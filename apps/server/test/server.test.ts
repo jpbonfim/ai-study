@@ -216,10 +216,50 @@ describe('subjects and sharing', () => {
   it('lists own subjects with derived counters', async () => {
     const data = (await (await server.request('/api/subjects', { headers: { cookie: adminCookie } })).json()) as {
       own: { slug: string; chaptersCount: number; questionsCount: number; status: string }[];
+      example: unknown;
     };
     expect(data.own).toEqual([
       expect.objectContaining({ slug: 'pds', chaptersCount: 2, questionsCount: 1, status: 'active' }),
     ]);
+    expect(data.example).toBeNull();
+  });
+
+  it('serves the example subject only while the user library is empty', async () => {
+    const emptyUserId = await createUser('vazio');
+    const emptyCookie = await login(server, 'vazio', USER_PASSWORD);
+
+    const listRes = await server.request('/api/subjects', { headers: { cookie: emptyCookie } });
+    const listData = (await listRes.json()) as {
+      own: unknown[];
+      shared: unknown[];
+      example: { slug: string; isExample: boolean; chaptersCount: number; questionsCount: number } | null;
+    };
+    expect(listData.own).toEqual([]);
+    expect(listData.shared).toEqual([]);
+    expect(listData.example).toEqual(
+      expect.objectContaining({ slug: 'exemplo', isExample: true, chaptersCount: 2, questionsCount: 2 }),
+    );
+
+    const nbRes = await server.request('/api/subjects/exemplo', { headers: { cookie: emptyCookie } });
+    expect(nbRes.status).toBe(200);
+    const nb = (await nbRes.json()) as { subject: { isExample: boolean }; chapters: { id: string }[] };
+    expect(nb.subject.isExample).toBe(true);
+    expect(nb.chapters.length).toBe(2);
+
+    const docRes = await server.request(`/api/documents/${emptyUserId}/exemplo/chapters/${nb.chapters[0]?.id}`, {
+      headers: { cookie: emptyCookie },
+    });
+    expect(docRes.status).toBe(200);
+
+    // Adding a real subject hides the example subject.
+    writeArchive(server.dataDir, emptyUserId, {
+      'alg/materia.json': JSON.stringify({ slug: 'alg', name: 'Álgebra', code: 'MAT1' }),
+    });
+    const afterList = (await (await server.request('/api/subjects', { headers: { cookie: emptyCookie } })).json()) as {
+      example: unknown;
+    };
+    expect(afterList.example).toBeNull();
+    expect((await server.request('/api/subjects/exemplo', { headers: { cookie: emptyCookie } })).status).toBe(404);
   });
 
   it("shares subjects and exposes other users' sources with the same code", async () => {
