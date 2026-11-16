@@ -98,7 +98,7 @@ Nenhuma dedução ou demonstração do material é descartada: cada uma fica no 
 
 Regras do bloco:
 - O texto principal precisa ser completo sem abrir nenhum bloco: o resultado, o significado dos termos e as condições de validade ficam fora dele.
-- Coloque o bloco logo após o resultado que ele deduz, com um título que diga o que é deduzido: `<Derivation title="Dedução da equação de Wiener-Hopf">`.
+- Coloque o bloco logo após o resultado que ele deduz, com um título que diga o que é deduzido: `<Derivation title="Dedução de [resultado]">`.
 - Dentro do bloco, mostre todas as passagens e justifique cada uma (definição, propriedade ou hipótese usada). Fórmulas, listas e tabelas funcionam normalmente.
 - `<Derivation ...>` e `</Derivation>` ficam sozinhos na linha, e blocos não se aninham.
 
@@ -245,28 +245,16 @@ sections:
 
 ## 3.1 Título da Seção
 
-Texto com explicações teóricas diretas e KaTeX inline $x(t)$ ou em bloco:
+[Explicação do tópico, com fórmulas em KaTeX: inline $...$ ou em bloco:]
 
 $$
-y[n] = \sum_{k=0}^{M} b_k\, x[n-k]
+[resultado central]
 $$
 
-![Diagrama em blocos do filtro FIR de ordem M](./ch03-diagrama-filtro-fir.png)
+![Descrição do que a figura mostra](./ch03-nome-da-figura.png)
 
-A resposta em frequência do filtro é
-
-$$
-H(e^{j\omega}) = \sum_{k=0}^{M} b_k\, e^{-j\omega k}
-$$
-
-<Derivation title="Dedução de $H(e^{j\omega})$">
-Aplicando a entrada $x[n] = e^{j\omega n}$ na equação de diferenças:
-
-$$
-y[n] = \sum_{k=0}^{M} b_k\, e^{j\omega (n-k)} = e^{j\omega n} \sum_{k=0}^{M} b_k\, e^{-j\omega k}
-$$
-
-A saída é a entrada multiplicada pelo somatório, que por definição é $H(e^{j\omega})$.
+<Derivation title="Dedução de [resultado]">
+[Passagens da dedução, cada uma justificada]
 </Derivation>
 
 <div id="sec-3-2-outra-secao"></div>
