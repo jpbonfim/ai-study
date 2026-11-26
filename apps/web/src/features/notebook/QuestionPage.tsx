@@ -3,6 +3,7 @@ import type { Indexed, Notebook, SessionInfo } from '@ai-study/server/api-types'
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
+import { mediaImageProps } from '../../content/deferred-media';
 import { renderQuestionPage } from '../../render/render-client';
 import { buildChapterEntries, buildQuestionEntries, buildTagOptions, buildToc, namespacedTag } from './notebook-model';
 import { StudyLayout } from './StudyLayout';
@@ -360,7 +361,7 @@ function QuestionToggle({
                     // biome-ignore lint/suspicious/noArrayIndexKey: the same figure may legitimately repeat.
                     <figure key={`${img.src}-${idx}`} className="flex flex-col items-center justify-center text-center">
                       <img
-                        src={img.src}
+                        {...mediaImageProps(img.src)}
                         alt={img.caption || `Figura ${idx + 1}`}
                         data-zoomable-image="true"
                         data-image-title={img.caption || `Figura ${idx + 1}`}

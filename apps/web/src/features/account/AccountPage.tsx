@@ -2,8 +2,9 @@ import type { SessionInfo } from '@ai-study/server/api-types';
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { api, apiFetch } from '../../api/client';
+import { apiFetch } from '../../api/transport';
 import { HeaderActions } from '../../components/HeaderActions';
+import { subjectsQueryOptions } from '../../content/queries';
 import { usePageChrome } from '../../lib/page-chrome';
 
 type Feedback = { type: 'success' | 'error'; message: string } | null;
@@ -37,7 +38,7 @@ export function AccountPage({ session }: { session: SessionInfo }) {
     'min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors duration-200 py-10 px-4 sm:px-8',
   );
   const { user, uploadLimitMb } = session;
-  const subjects = useQuery({ queryKey: ['subjects'], queryFn: api.subjects }).data?.own ?? [];
+  const subjects = useQuery(subjectsQueryOptions()).data?.own ?? [];
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [downloadSlug, setDownloadSlug] = useState('');
   const [confirmText, setConfirmText] = useState('');

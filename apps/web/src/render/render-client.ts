@@ -1,14 +1,18 @@
 import type { ChapterMeta, QuestionMeta, RenderedQuestion } from '@ai-study/content';
 import { createHtmlSanitizer } from '@ai-study/content/sanitize';
 import type { Indexed } from '@ai-study/server/api-types';
-import { api } from '../api/client';
+import { contentSource } from '../content/content-source';
+import { deferMediaImages } from '../content/deferred-media';
 import type { RenderRequest, RenderResult, WorkerMessage, WorkerReply } from './protocol';
 import { readCache, writeCache } from './render-cache';
 
 /** Bump when the rendering pipeline changes output, to invalidate every cached render. */
 const RENDERER_VERSION = 1;
 
-const sanitize = createHtmlSanitizer(window);
+const sanitizeHtml = createHtmlSanitizer(window);
+
+/** Sanitized HTML ready to enter the page (figures deferred where the platform needs it). */
+const sanitize = (html: string) => deferMediaImages(sanitizeHtml(html));
 
 let worker: Worker | null = null;
 let nextId = 1;
@@ -80,7 +84,7 @@ export function renderChapter(
 ): Promise<string> {
   const key = `v${RENDERER_VERSION}:chapter:${ref.ownerId}:${ref.materiaSlug}:${chapter.id}:${chapter.version}:${questionsFingerprint(questions)}`;
   return cached(key, async () => {
-    const doc = await api.chapter(ref.ownerId, ref.materiaSlug, chapter.id);
+    const doc = await contentSource().chapter(ref.ownerId, ref.materiaSlug, chapter.id);
     const html = await renderInWorker({ kind: 'chapter', body: doc.body, questions, ...ref });
     return sanitize(html);
   });
@@ -90,7 +94,7 @@ export function renderChapter(
 export function renderQuestionPage(ref: SubjectRef, question: Indexed<QuestionMeta>): Promise<RenderedQuestion> {
   const key = `v${RENDERER_VERSION}:question:${ref.ownerId}:${ref.materiaSlug}:${question.id}:${question.version}`;
   return cached(key, async () => {
-    const doc = await api.question(ref.ownerId, ref.materiaSlug, question.id);
+    const doc = await contentSource().question(ref.ownerId, ref.materiaSlug, question.id);
     const rendered = await renderInWorker({ kind: 'question', meta: doc.meta, body: doc.body, ...ref });
     return {
       ...rendered,

@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import katex from 'katex';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { api } from '../../api/client';
 import { HeaderActions } from '../../components/HeaderActions';
 import { DesktopSidebarOpenButton, MobileMenuIcon, SidebarBackdrop } from '../../components/SidebarChrome';
+import { subjectsQueryOptions } from '../../content/queries';
 import { applyCodeThemeToCards } from '../../enhancers/code-blocks';
 import { initTableOptimizer } from '../../enhancers/table-optimizer';
 import { getPreviousLocation } from '../../lib/navigation-history';
@@ -287,7 +287,7 @@ export function SettingsPage(_props: { session: SessionInfo }) {
   usePageChrome('Configurações de Leitura | Cadernos de Estudo');
   const sidebar = useSidebar();
   const navigate = useNavigate();
-  const subjectsQuery = useQuery({ queryKey: ['subjects'], queryFn: api.subjects });
+  const subjectsQuery = useQuery(subjectsQueryOptions());
   const activeSubjects = useMemo(
     () =>
       [...(subjectsQuery.data?.own ?? []), ...(subjectsQuery.data?.shared ?? [])].filter((m) => m.status === 'active'),

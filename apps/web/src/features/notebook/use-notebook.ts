@@ -1,12 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../../api/client';
+import { notebookQueryOptions } from '../../content/queries';
 
 /** Notebook of `/:materia` (the `owner` query selects a subject shared by another user). */
 export function useNotebook(slug: string, owner: number | null) {
-  return useQuery({
-    queryKey: ['notebook', slug, owner],
-    queryFn: () => api.notebook(slug, owner),
-  });
+  return useQuery(notebookQueryOptions(slug, owner));
 }
 
 export function parseOwnerParam(value: string | null): number | null {

@@ -1,5 +1,6 @@
 import type { SubjectView } from '@ai-study/server/api-types';
-import { ApiError, apiFetch } from '../../api/client';
+import { ApiError } from '../../api/client';
+import { apiFetch } from '../../api/transport';
 import { buildOfflineHtml, type OfflineDatabase } from './offline-template';
 
 interface ExportPayload {

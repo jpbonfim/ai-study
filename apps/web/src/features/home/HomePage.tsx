@@ -2,9 +2,9 @@ import type { SessionInfo, SubjectView } from '@ai-study/server/api-types';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { api } from '../../api/client';
 import { HeaderActions } from '../../components/HeaderActions';
 import { DesktopSidebarOpenButton, MobileMenuIcon, SidebarBackdrop } from '../../components/SidebarChrome';
+import { subjectsQueryOptions } from '../../content/queries';
 import { usePageChrome } from '../../lib/page-chrome';
 import { readLastVisited, readRecentSubjects, recordSubjectAccess } from '../../lib/study-history';
 import { useSidebar } from '../../lib/use-sidebar';
@@ -246,7 +246,7 @@ function SubjectCard({ subject }: { subject: SubjectView }) {
 export function HomePage({ session }: { session: SessionInfo }) {
   usePageChrome('Cadernos de Estudo Acadêmico | Biblioteca');
   const sidebar = useSidebar();
-  const subjectsQuery = useQuery({ queryKey: ['subjects'], queryFn: api.subjects });
+  const subjectsQuery = useQuery(subjectsQueryOptions());
   const [search, setSearch] = useState('');
 
   const subjects = useMemo(

@@ -9,6 +9,7 @@ import type {
   StoredDocument,
   SubjectView,
 } from '@ai-study/server/api-types';
+import { apiFetch } from './transport';
 
 export class ApiError extends Error {
   constructor(
@@ -17,17 +18,6 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
-}
-
-/**
- * fetch() for the app's own API calls. The header tells the server the request comes from the app,
- * which then answers 401 without a `WWW-Authenticate` challenge: the browser would otherwise show
- * its native login dialog instead of letting the app go to /login.
- */
-export function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const headers = new Headers(init.headers);
-  headers.set('X-Requested-With', 'XMLHttpRequest');
-  return fetch(path, { credentials: 'same-origin', ...init, headers });
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -61,6 +51,7 @@ export interface AdminUser extends PublicUser {
 export const api = {
   session: () => request<SessionInfo>('/api/session'),
   login: (username: string, password: string) => apiFetch('/api/login', jsonInit('POST', { username, password })),
+  logout: () => apiFetch('/api/logout', { method: 'POST', headers: { Accept: 'application/json' } }),
   recordPageView: (path: string) =>
     apiFetch('/api/activity/page-view', jsonInit('POST', { path })).catch(() => undefined),
 
@@ -72,10 +63,6 @@ export const api = {
   question: (owner: number, slug: string, id: string) =>
     request<QuestionDocument>(
       `/api/documents/${owner}/${encodeURIComponent(slug)}/questions/${encodeURIComponent(id)}`,
-    ),
-  subjectDocuments: (owner: number, slug: string) =>
-    request<{ chapters: ChapterDocument[]; questions: QuestionDocument[] }>(
-      `/api/documents/${owner}/${encodeURIComponent(slug)}`,
     ),
 
   admin: {
@@ -94,7 +81,26 @@ export const api = {
   },
 };
 
-/** URL of a subject asset served through the permission-checked media endpoint. */
+/** A file of a subject (figures), addressed by its path relative to the documents that use it. */
+export interface MediaRef {
+  ownerId: number;
+  materiaSlug: string;
+  path: string;
+}
+
+const MEDIA_ENDPOINT = '/api/media';
+
+/** Path of a subject asset served through the permission-checked media endpoint. */
 export function mediaUrl(owner: number, slug: string, relPath: string): string {
-  return `/api/media?user=${owner}&materia=${encodeURIComponent(slug)}&path=${encodeURIComponent(relPath)}`;
+  return `${MEDIA_ENDPOINT}?user=${owner}&materia=${encodeURIComponent(slug)}&path=${encodeURIComponent(relPath)}`;
+}
+
+/** Inverse of `mediaUrl()`; null for any other URL. */
+export function parseMediaUrl(url: string): MediaRef | null {
+  if (!url.startsWith(`${MEDIA_ENDPOINT}?`)) return null;
+  const params = new URLSearchParams(url.slice(MEDIA_ENDPOINT.length + 1));
+  const ownerId = Number.parseInt(params.get('user') ?? '', 10);
+  const materiaSlug = params.get('materia') ?? '';
+  const path = params.get('path') ?? '';
+  return Number.isInteger(ownerId) && ownerId > 0 && materiaSlug && path ? { ownerId, materiaSlug, path } : null;
 }

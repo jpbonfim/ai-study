@@ -1,4 +1,4 @@
-import { api } from '../api/client';
+import { notebookQueryOptions } from '../content/queries';
 import { parseOwnerParam } from '../features/notebook/use-notebook';
 import { queryClient } from './query-client';
 
@@ -31,5 +31,5 @@ export function preloadForLocation(pathname: string, search: string): void {
   else return;
 
   const owner = parseOwnerParam(new URLSearchParams(search).get('owner'));
-  void queryClient.prefetchQuery({ queryKey: ['notebook', first, owner], queryFn: () => api.notebook(first, owner) });
+  void queryClient.prefetchQuery(notebookQueryOptions(first, owner));
 }
