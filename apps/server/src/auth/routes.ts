@@ -1,12 +1,13 @@
 import { Hono } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
 import type { AppConfig } from '../config';
-import { type AppEnv, currentUser, jsonError, requestOrigin } from '../http/context';
+import { type AppContext, type AppEnv, currentUser, jsonError, requestOrigin } from '../http/context';
 import type { ActivityLog, PageViewThrottle } from '../logs/activity-log';
+import type { PublicUser } from '../users/user-repository';
 import type { UserService } from '../users/user-service';
 import { requireUser, SESSION_COOKIE } from './middleware';
 import type { LoginRateLimiter } from './rate-limiter';
-import type { SessionStore } from './session-store';
+import type { CreatedSession, SessionStore } from './session-store';
 
 interface AuthRouteDeps {
   config: AppConfig;
@@ -34,10 +35,22 @@ async function readCredentials(req: Request): Promise<{ username: string; passwo
   return { username: '', password: '' };
 }
 
+/** Public part of the user returned by both login flavors. */
+const loginUser = (user: PublicUser) => ({
+  id: user.id,
+  username: user.username,
+  displayName: user.displayName,
+  role: user.role,
+});
+
 export function authRoutes(deps: AuthRouteDeps) {
   const app = new Hono<AppEnv>();
 
-  app.post('/api/login', async (c) => {
+  /**
+   * Checks the credentials of a login request (rate limit, validation, activity log) and opens a
+   * session. Returns the error response to send when the login is refused.
+   */
+  async function openSession(c: AppContext): Promise<{ user: PublicUser; session: CreatedSession } | Response> {
     const origin = requestOrigin(c);
     const limiterKey = origin.ip ?? 'unknown';
     const decision = deps.rateLimiter.check(limiterKey);
@@ -70,20 +83,37 @@ export function authRoutes(deps: AuthRouteDeps) {
     }
 
     deps.rateLimiter.recordSuccess(limiterKey);
-    const { sessionId } = deps.sessions.create(user.id, origin.ip, origin.userAgent);
+    const session = deps.sessions.create(user.id, origin.ip, origin.userAgent);
+    deps.activity.record(user.id, 'login', { username: user.username }, origin);
+    return { user, session };
+  }
+
+  /** Website login: the session travels in an httpOnly cookie. */
+  app.post('/api/login', async (c) => {
+    const result = await openSession(c);
+    if (result instanceof Response) return result;
     const isHttps = c.req.url.startsWith('https:') || c.req.header('x-forwarded-proto') === 'https';
-    setCookie(c, SESSION_COOKIE, sessionId, {
+    setCookie(c, SESSION_COOKIE, result.session.sessionId, {
       path: '/',
       httpOnly: true,
       sameSite: 'Lax',
       secure: isHttps,
       maxAge: deps.sessions.maxAgeSeconds,
     });
-    deps.activity.record(user.id, 'login', { username: user.username }, origin);
+    return c.json({ success: true, user: loginUser(result.user) });
+  });
 
+  /**
+   * Login of native clients (the Android app), which run on another origin and cannot use the
+   * cookie: the session id is returned as a bearer token (`Authorization: Bearer <token>`).
+   */
+  app.post('/api/auth/token', async (c) => {
+    const result = await openSession(c);
+    if (result instanceof Response) return result;
     return c.json({
-      success: true,
-      user: { id: user.id, username: user.username, displayName: user.displayName, role: user.role },
+      token: result.session.sessionId,
+      expiresAt: result.session.expiresAt.toISOString(),
+      user: loginUser(result.user),
     });
   });
 

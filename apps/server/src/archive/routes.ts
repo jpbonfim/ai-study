@@ -5,23 +5,11 @@ import { Hono } from 'hono';
 import { requireUser } from '../auth/middleware';
 import { type AppContext, type AppEnv, currentUser, jsonError, parsePositiveInt } from '../http/context';
 import type { SubjectAccessPolicy } from '../permissions/authorization';
-import { type ArchiveStore, InvalidPathError, resolveInside } from './archive-store';
+import { type ArchiveStore, InvalidPathError } from './archive-store';
 import type { DocumentIndex, StoredDocument } from './document-index';
+import { findMediaFile, indexSubjectMedia, MEDIA_TYPES } from './media-files';
 import { buildOfflineExport } from './offline-export';
 import type { SubjectCatalog } from './subject-catalog';
-
-const MEDIA_TYPES: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.svg': 'image/svg+xml',
-  '.pdf': 'application/pdf',
-};
-
-/** Media lookup order inside a subject (figures live next to the documents that use them). */
-const MEDIA_FOLDERS = ['', 'questoes', 'resumos', 'resumos/materia'];
 
 interface ArchiveRouteDeps {
   store: ArchiveStore;
@@ -80,6 +68,15 @@ export function archiveRoutes(deps: ArchiveRouteDeps) {
     return documentResponse(c, deps.documents.readQuestion(subject.dir, subject.slug, c.req.param('questionId')));
   });
 
+  /** Every figure of a subject with its version, for clients that keep subjects offline. */
+  app.get('/api/documents/:ownerId/:slug/media', (c) => {
+    const subject = readableSubjectDir(c);
+    if (subject instanceof Response) return subject;
+    if (!fs.existsSync(subject.dir)) return jsonError(c, 404, 'Matéria não encontrada.');
+    c.header('Cache-Control', 'private, no-cache');
+    return c.json(indexSubjectMedia(subject.dir));
+  });
+
   /** Raw documents and question figures of a subject, for the offline export built in the browser. */
   app.get('/api/exports/:ownerId/:slug', (c) => {
     const subject = readableSubjectDir(c);
@@ -99,15 +96,9 @@ export function archiveRoutes(deps: ArchiveRouteDeps) {
 
     const base = deps.store.subjectDir(ownerId, slug);
     if (!base) return c.text('Arquivo não encontrado', 404);
-    let file: string | null = null;
+    let file: string | null;
     try {
-      for (const folder of MEDIA_FOLDERS) {
-        const candidate = resolveInside(base, folder ? `${folder}/${relPath}` : relPath);
-        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-          file = candidate;
-          break;
-        }
-      }
+      file = findMediaFile(base, relPath);
     } catch (err) {
       if (err instanceof InvalidPathError) return c.text('Caminho inválido', 400);
       throw err;

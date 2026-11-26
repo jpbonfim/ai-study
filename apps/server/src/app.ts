@@ -14,6 +14,7 @@ import { SessionStore } from './auth/session-store';
 import type { AppConfig } from './config';
 import type { AppDatabase } from './db/client';
 import type { AppEnv } from './http/context';
+import { apiCors } from './http/cors';
 import { ActivityLog, PageViewThrottle } from './logs/activity-log';
 import { SubjectAccessPolicy } from './permissions/authorization';
 import { PermissionRepository } from './permissions/permission-repository';
@@ -44,6 +45,12 @@ export function createApp(config: AppConfig, db: AppDatabase): { app: Hono<AppEn
   const transfer = new ArchiveTransfer(store);
 
   const app = new Hono<AppEnv>();
+  if (config.corsAllowedOrigins.length > 0) {
+    // Before authentication: preflight requests carry no credentials.
+    const allowCrossOrigin = apiCors(config.corsAllowedOrigins);
+    app.use('/api/*', allowCrossOrigin);
+    app.use('/admin/api/*', allowCrossOrigin);
+  }
   app.use('*', identify({ sessions, users, rateLimiter }));
   app.route('/', authRoutes({ config, users, sessions, rateLimiter, activity, pageViews: new PageViewThrottle() }));
   app.route('/', archiveRoutes({ store, documents, catalog, access }));

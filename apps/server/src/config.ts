@@ -37,6 +37,8 @@ const envSchema = z.object({
   MAX_UPLOAD_MB_ADMIN: intFromEnv(100),
   CLIENT_CACHE_TTL_MINUTES: intFromEnv(1440),
   CLIENT_CACHE_MAX_ENTRIES: intFromEnv(50),
+  /** Comma-separated origins allowed to call the API cross-origin (default: the Android app). */
+  CORS_ALLOWED_ORIGINS: z.string().default('https://localhost'),
 });
 
 export interface AppConfig {
@@ -52,6 +54,7 @@ export interface AppConfig {
   logRetentionDays: number;
   maxUploadBytes: { normal: number; admin: number };
   clientCache: { ttlMinutes: number; maxEntries: number };
+  corsAllowedOrigins: string[];
 }
 
 /** Loads `<root>/.env` into process.env (without overriding variables already set). */
@@ -91,5 +94,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
     logRetentionDays: parsed.LOG_RETENTION_DAYS,
     maxUploadBytes: { normal: parsed.MAX_UPLOAD_MB_NORMAL * mb, admin: parsed.MAX_UPLOAD_MB_ADMIN * mb },
     clientCache: { ttlMinutes: parsed.CLIENT_CACHE_TTL_MINUTES, maxEntries: parsed.CLIENT_CACHE_MAX_ENTRIES },
+    corsAllowedOrigins: parsed.CORS_ALLOWED_ORIGINS.split(',')
+      .map((origin) => origin.trim().replace(/\/+$/, ''))
+      .filter(Boolean),
   };
 }
