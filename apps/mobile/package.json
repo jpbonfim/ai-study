@@ -1,0 +1,24 @@
+{
+  "name": "@ai-study/mobile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:native --workspace @ai-study/web && cap sync android",
+    "sync": "cap sync android",
+    "open": "cap open android",
+    "run:android": "cap run android",
+    "apk:debug": "cd android && ./gradlew assembleDebug",
+    "apk:release": "cd android && ./gradlew bundleRelease assembleRelease"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/preferences": "^8.0.1"
+  }
+}

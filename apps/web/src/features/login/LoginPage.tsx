@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { api } from '../../api/client';
+import { authClient } from '../../app/auth';
 import { SESSION_QUERY_KEY, useSessionQuery } from '../../app/session';
 import { usePageChrome } from '../../lib/page-chrome';
 
@@ -32,14 +32,13 @@ export function LoginPage() {
     setError(null);
     setState('submitting');
     try {
-      const res = await api.login(String(form.get('username') ?? ''), String(form.get('password') ?? ''));
-      const data = (await res.json()) as { success?: boolean; error?: string };
-      if (res.ok && data.success) {
+      const result = await authClient().signIn(String(form.get('username') ?? ''), String(form.get('password') ?? ''));
+      if (result.ok) {
         setState('success');
         await queryClient.resetQueries({ queryKey: SESSION_QUERY_KEY });
         navigate(redirect, { replace: true });
       } else {
-        setError(data.error || 'Falha na autenticação. Verifique os dados.');
+        setError(result.error || 'Falha na autenticação. Verifique os dados.');
         setState('idle');
       }
     } catch {

@@ -262,7 +262,7 @@ export function HomePage({ session }: { session: SessionInfo }) {
 
   return (
     <>
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-30 h-14 flex items-center px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/95 backdrop-blur-md shadow-xs">
+      <header className="app-topbar lg:hidden fixed top-0 left-0 right-0 z-30 h-14 flex items-center px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/95 backdrop-blur-md shadow-xs">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             id="mobile-sidebar-toggle"
@@ -285,7 +285,7 @@ export function HomePage({ session }: { session: SessionInfo }) {
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: delegated handler only closes the mobile drawer after link clicks. */}
         <aside
           id="home-sidebar"
-          className={`fixed inset-y-0 left-0 z-40 w-80 max-w-[85vw] ${sidebar.mobileOpen ? '' : '-translate-x-full '}lg:translate-x-0 transition-transform duration-200 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between h-screen h-[100dvh] max-h-[100dvh] overflow-hidden`}
+          className={`app-drawer fixed inset-y-0 left-0 z-40 w-80 max-w-[85vw] ${sidebar.mobileOpen ? '' : '-translate-x-full '}lg:translate-x-0 transition-transform duration-200 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between h-screen h-[100dvh] max-h-[100dvh] overflow-hidden`}
           onClick={sidebar.onSidebarClick}
         >
           <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6 overscroll-contain">

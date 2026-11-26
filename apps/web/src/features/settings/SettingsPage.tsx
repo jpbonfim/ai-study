@@ -490,7 +490,7 @@ export function SettingsPage(_props: { session: SessionInfo }) {
 
   return (
     <>
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-30 h-14 flex items-center justify-between px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/95 backdrop-blur-md shadow-xs w-full min-w-0">
+      <header className="app-topbar lg:hidden fixed top-0 left-0 right-0 z-30 h-14 flex items-center justify-between px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/95 backdrop-blur-md shadow-xs w-full min-w-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             id="mobile-sidebar-toggle"
@@ -519,7 +519,7 @@ export function SettingsPage(_props: { session: SessionInfo }) {
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: delegated handler only closes the mobile drawer after link clicks. */}
         <aside
           id="settings-sidebar"
-          className={`fixed inset-y-0 left-0 z-40 w-80 max-w-[85vw] ${sidebar.mobileOpen ? '' : '-translate-x-full '}lg:translate-x-0 transition-transform duration-200 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between overflow-y-auto p-6 space-y-6`}
+          className={`app-drawer fixed inset-y-0 left-0 z-40 w-80 max-w-[85vw] ${sidebar.mobileOpen ? '' : '-translate-x-full '}lg:translate-x-0 transition-transform duration-200 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between overflow-y-auto p-6 space-y-6`}
           onClick={sidebar.onSidebarClick}
         >
           <div className="space-y-6">

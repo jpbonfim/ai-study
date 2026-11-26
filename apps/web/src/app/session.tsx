@@ -2,8 +2,9 @@ import type { SessionInfo } from '@ai-study/server/api-types';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { ApiError, api } from '../api/client';
+import { ApiError } from '../api/client';
 import { configureRenderCache } from '../render/render-cache';
+import { authClient } from './auth';
 
 export const SESSION_QUERY_KEY = ['session'] as const;
 
@@ -11,7 +12,7 @@ export function useSessionQuery() {
   return useQuery({
     queryKey: SESSION_QUERY_KEY,
     queryFn: async () => {
-      const session = await api.session();
+      const session = await authClient().session();
       configureRenderCache(session.clientCache);
       return session;
     },

@@ -3,9 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { apiFetch } from '../../api/transport';
+import { authClient } from '../../app/auth';
 import { HeaderActions } from '../../components/HeaderActions';
 import { subjectsQueryOptions } from '../../content/queries';
 import { usePageChrome } from '../../lib/page-chrome';
+import { isNativeApp } from '../../platform/runtime';
 
 type Feedback = { type: 'success' | 'error'; message: string } | null;
 
@@ -29,6 +31,15 @@ async function submitUpload(form: HTMLFormElement): Promise<Feedback> {
       type: 'error',
       message: `Falha ao enviar: ${err instanceof Error ? err.message : 'Erro de conexão com o servidor.'}`,
     };
+  }
+}
+
+/** Ends the session and reloads into the login page (no cached data of the user survives). */
+async function signOutAndLeave(): Promise<void> {
+  try {
+    await authClient().signOut();
+  } finally {
+    window.location.assign('/login');
   }
 }
 
@@ -149,6 +160,10 @@ export function AccountPage({ session }: { session: SessionInfo }) {
             )}
             <a
               href="/api/logout"
+              onClick={(event) => {
+                event.preventDefault();
+                void signOutAndLeave();
+              }}
               className="sans-ui px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors"
             >
               Sair da Sessão
@@ -168,53 +183,26 @@ export function AccountPage({ session }: { session: SessionInfo }) {
         {feedback?.message}
       </div>
 
-      <section className="p-6 sm:p-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-6 shadow-2xs">
-        <div className="space-y-1">
-          <span className="sans-ui text-xs font-mono uppercase tracking-widest text-[var(--accent)] font-semibold">
-            Exportação Local
-          </span>
-          <h2 className="font-serif text-2xl font-bold text-[var(--text-primary)]">Baixar Archive em ZIP</h2>
-          <p className="font-serif text-sm text-[var(--text-secondary)] italic">
-            Exporte seus cadernos e resoluções para guardar cópia local ou migrar entre dispositivos.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-          <a
-            href="/api/download?type=archive"
-            className="sans-ui p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] transition-all flex flex-col justify-between group shadow-2xs min-w-0"
-          >
-            <div className="space-y-1">
-              <span className="font-bold text-sm text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors flex items-center gap-2">
-                <svg
-                  className="w-4 h-4 text-[var(--accent)] shrink-0"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-                <span>Archive Completo (.zip)</span>
-              </span>
-              <p className="text-xs text-[var(--text-muted)]">
-                Todas as disciplinas ({subjects.length}), capítulos e questões cadastradas.
-              </p>
-            </div>
-            <span className="text-xs text-[var(--accent)] font-semibold mt-3 flex items-center gap-1">
-              <span>Fazer Download</span>
-              <span>&darr;</span>
+      {/* ZIP exports are browser downloads, which the Android app's WebView does not perform. */}
+      {!isNativeApp && (
+        <section className="p-6 sm:p-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-6 shadow-2xs">
+          <div className="space-y-1">
+            <span className="sans-ui text-xs font-mono uppercase tracking-widest text-[var(--accent)] font-semibold">
+              Exportação Local
             </span>
-          </a>
+            <h2 className="font-serif text-2xl font-bold text-[var(--text-primary)]">Baixar Archive em ZIP</h2>
+            <p className="font-serif text-sm text-[var(--text-secondary)] italic">
+              Exporte seus cadernos e resoluções para guardar cópia local ou migrar entre dispositivos.
+            </p>
+          </div>
 
-          {subjects.length > 0 && (
-            <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] flex flex-col justify-between space-y-3 shadow-2xs min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <a
+              href="/api/download?type=archive"
+              className="sans-ui p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] transition-all flex flex-col justify-between group shadow-2xs min-w-0"
+            >
               <div className="space-y-1">
-                <span className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2 sans-ui">
+                <span className="font-bold text-sm text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors flex items-center gap-2">
                   <svg
                     className="w-4 h-4 text-[var(--accent)] shrink-0"
                     fill="none"
@@ -225,44 +213,76 @@ export function AccountPage({ session }: { session: SessionInfo }) {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       strokeWidth="2"
-                      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
                     />
                   </svg>
-                  <span>Matéria Individual (.zip)</span>
+                  <span>Archive Completo (.zip)</span>
                 </span>
-                <p className="text-xs text-[var(--text-muted)]">Selecione uma disciplina para exportar isoladamente.</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Todas as disciplinas ({subjects.length}), capítulos e questões cadastradas.
+                </p>
               </div>
+              <span className="text-xs text-[var(--accent)] font-semibold mt-3 flex items-center gap-1">
+                <span>Fazer Download</span>
+                <span>&darr;</span>
+              </span>
+            </a>
 
-              <div className="flex items-center gap-2 pt-1 min-w-0 w-full">
-                <select
-                  id="download-materia-select"
-                  className="sans-ui flex-1 min-w-0 w-full px-3 py-1.5 text-xs rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] truncate cursor-pointer"
-                  value={selectedSlug}
-                  onChange={(e) => setDownloadSlug(e.target.value)}
-                >
-                  {subjects.map((m) => (
-                    <option key={m.slug} value={m.slug}>
-                      {m.name} ({m.code})
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  id="download-materia-btn"
-                  className="sans-ui shrink-0 px-3.5 py-1.5 text-xs rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-white dark:text-black font-semibold hover:opacity-90 transition-opacity cursor-pointer text-center"
-                  onClick={() => {
-                    if (selectedSlug) {
-                      window.location.href = `/api/download?type=materia&materia=${encodeURIComponent(selectedSlug)}`;
-                    }
-                  }}
-                >
-                  Baixar
-                </button>
+            {subjects.length > 0 && (
+              <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] flex flex-col justify-between space-y-3 shadow-2xs min-w-0">
+                <div className="space-y-1">
+                  <span className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2 sans-ui">
+                    <svg
+                      className="w-4 h-4 text-[var(--accent)] shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                    <span>Matéria Individual (.zip)</span>
+                  </span>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Selecione uma disciplina para exportar isoladamente.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1 min-w-0 w-full">
+                  <select
+                    id="download-materia-select"
+                    className="sans-ui flex-1 min-w-0 w-full px-3 py-1.5 text-xs rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] truncate cursor-pointer"
+                    value={selectedSlug}
+                    onChange={(e) => setDownloadSlug(e.target.value)}
+                  >
+                    {subjects.map((m) => (
+                      <option key={m.slug} value={m.slug}>
+                        {m.name} ({m.code})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    id="download-materia-btn"
+                    className="sans-ui shrink-0 px-3.5 py-1.5 text-xs rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-white dark:text-black font-semibold hover:opacity-90 transition-opacity cursor-pointer text-center"
+                    onClick={() => {
+                      if (selectedSlug) {
+                        window.location.href = `/api/download?type=materia&materia=${encodeURIComponent(selectedSlug)}`;
+                      }
+                    }}
+                  >
+                    Baixar
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      </section>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="p-6 sm:p-8 rounded-2xl border border-red-500/40 bg-[var(--bg-surface)] space-y-6 shadow-2xs">
         <div className="space-y-1">

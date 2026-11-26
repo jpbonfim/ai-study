@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "npm run dev --workspace @ai-study/server & npm run dev --workspace @ai-study/web",
     "build": "npm run build --workspace @ai-study/content && npm run build --workspace @ai-study/web && npm run build --workspace @ai-study/server",
+    "build:android": "npm run build --workspace @ai-study/mobile",
     "start": "npm run start --workspace @ai-study/server",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "biome check .",

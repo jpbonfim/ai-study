@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isNativeApp } from '../platform/runtime';
 import { readItem, STORAGE_KEYS, writeItem } from '../preferences/storage';
+import { pushBackHandler } from './back-handlers';
 import { isInsideScrollable } from './scrollable';
 
 const DESKTOP_MIN_WIDTH = 1024;
 const isDesktop = () => window.innerWidth >= DESKTOP_MIN_WIDTH;
+
+/**
+ * Width of the left-edge zone where a swipe opens the drawer. Android's gesture navigation takes
+ * swipes starting at the very edge as "back", so the app accepts swipes starting further in.
+ */
+const edgeZoneWidth = () =>
+  isNativeApp ? Math.min(72, window.innerWidth * 0.2) : Math.min(28, window.innerWidth * 0.08);
 
 export interface SidebarControls {
   /** Mobile drawer state. */
@@ -32,6 +41,15 @@ export function useSidebar(): SidebarControls {
     document.body.classList.toggle('lg:overflow-auto', mobileOpen);
   }, [mobileOpen]);
 
+  // The system back action closes the open drawer before navigating.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    return pushBackHandler(() => {
+      setMobileOpen(false);
+      return true;
+    });
+  }, [mobileOpen]);
+
   useEffect(() => {
     document.documentElement.classList.toggle('sidebar-collapsed', readItem(STORAGE_KEYS.sidebarCollapsed) === 'true');
   }, []);
@@ -58,7 +76,7 @@ export function useSidebar(): SidebarControls {
       const dx = touch.clientX - startX;
       const dy = touch.clientY - startY;
       if (Math.abs(dy) > 30 || Math.abs(dx) < Math.abs(dy) * 2.2 || Date.now() - startTime > 450) return;
-      const isEdgeSwipe = startX <= Math.min(28, window.innerWidth * 0.08);
+      const isEdgeSwipe = startX <= edgeZoneWidth();
       if (!openRef.current && dx > 45 && isEdgeSwipe) setMobileOpen(true);
       else if (openRef.current && dx < -45) setMobileOpen(false);
     };

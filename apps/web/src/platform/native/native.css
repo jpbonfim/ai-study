@@ -1,0 +1,50 @@
+/*
+ * Android app (Capacitor) drawn edge to edge: the UI is kept clear of the status and navigation
+ * bars, and the page background paints behind them, so the bars follow the active theme.
+ * Capacitor injects --safe-area-inset-* (SystemBars insetsHandling "css"); env() is the fallback.
+ */
+html.native-app {
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+
+html.native-app body {
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+
+/* Opaque strips behind the system bars: scrolled content never shows under them. */
+html.native-app body::before,
+html.native-app body::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--bg-page);
+  pointer-events: none;
+}
+
+html.native-app body::before {
+  top: 0;
+  height: var(--safe-top);
+}
+
+html.native-app body::after {
+  bottom: 0;
+  height: var(--safe-bottom);
+}
+
+html.native-app .app-topbar {
+  top: var(--safe-top);
+}
+
+html.native-app .app-drawer {
+  top: var(--safe-top);
+  bottom: var(--safe-bottom);
+}
+
+html.native-app .diagram-modal {
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}

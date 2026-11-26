@@ -7,6 +7,7 @@ node_modules/
 # Compilação e Artefatos de Build
 # ============================================================
 dist/
+dist-native/
 
 # ============================================================
 # Logs e Arquivos Temporários

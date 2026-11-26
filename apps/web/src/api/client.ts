@@ -51,6 +51,9 @@ export interface AdminUser extends PublicUser {
 export const api = {
   session: () => request<SessionInfo>('/api/session'),
   login: (username: string, password: string) => apiFetch('/api/login', jsonInit('POST', { username, password })),
+  /** Login of native clients: the answer carries a bearer token (`TokenLogin`). */
+  tokenLogin: (username: string, password: string) =>
+    apiFetch('/api/auth/token', jsonInit('POST', { username, password })),
   logout: () => apiFetch('/api/logout', { method: 'POST', headers: { Accept: 'application/json' } }),
   recordPageView: (path: string) =>
     apiFetch('/api/activity/page-view', jsonInit('POST', { path })).catch(() => undefined),

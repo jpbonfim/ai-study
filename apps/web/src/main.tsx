@@ -9,9 +9,15 @@ import './styles/app.css';
 
 if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
 
-preloadForLocation(window.location.pathname, window.location.search);
+async function start(): Promise<void> {
+  // The Android app swaps in its own platform services (auth, content source) before anything loads.
+  // Same test as `isNativeApp`, written inline: only a literal condition lets the bundler drop the
+  // native chunk (and Capacitor) from the website build.
+  if (import.meta.env.MODE === 'native') await (await import('./platform/native/install')).installNativePlatform();
 
-void consumeCacheBustParams().finally(() => {
+  preloadForLocation(window.location.pathname, window.location.search);
+  await consumeCacheBustParams().catch(() => undefined);
+
   const root = document.getElementById('root');
   if (root) {
     createRoot(root).render(
@@ -20,4 +26,6 @@ void consumeCacheBustParams().finally(() => {
       </StrictMode>,
     );
   }
-});
+}
+
+void start();

@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { build } from 'esbuild';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 const apiTarget = process.env.API_URL || 'http://127.0.0.1:3000';
 
@@ -21,7 +21,19 @@ function inlinePreferencesBootstrap(): Plugin {
   };
 }
 
-export default defineConfig({
+/**
+ * `--mode native` builds the Android app's bundle (apps/mobile packages dist-native/), which talks
+ * to the server named by VITE_API_BASE_URL (environment or apps/web/.env.native.local).
+ */
+function nativeBuildOptions(mode: string) {
+  if (mode !== 'native') return {};
+  if (!loadEnv(mode, process.cwd()).VITE_API_BASE_URL && !process.env.VITE_API_BASE_URL) {
+    throw new Error('--mode native requires VITE_API_BASE_URL (the server the app talks to).');
+  }
+  return { outDir: 'dist-native' };
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [inlinePreferencesBootstrap(), react(), tailwindcss()],
   server: {
     port: Number(process.env.WEB_PORT || 5173),
@@ -30,6 +42,6 @@ export default defineConfig({
       '/admin/api': apiTarget,
     },
   },
-  worker: { format: 'es' },
-  build: { target: 'es2022', sourcemap: false },
-});
+  worker: { format: 'es' as const },
+  build: { target: 'es2022', sourcemap: false, ...nativeBuildOptions(mode) },
+}));
