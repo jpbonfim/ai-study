@@ -35,9 +35,9 @@ cada item; onde a evidência é só a comparação visual ou de conteúdo, ela d
       recentes nem as preferências) e são removidos da URL.
 - [x] G11. Títulos de aba: `"<título> | Caderno de Estudos"` nas páginas de leitura; títulos próprios
       em home, login, conta, configurações e admin.
-- [x] G12. Favicon e fontes Google por página: interface (login, home, conta, admin) carrega EB
-      Garamond, Newsreader e JetBrains Mono 400/500; páginas de leitura acrescentam Lora;
-      configurações carregam JetBrains Mono com todos os pesos e itálicos + Lora.
+- [x] G12. Favicon e fontes servidas pelo próprio app (EB Garamond, Newsreader, JetBrains Mono e
+      Lora, variáveis, com itálicos) em todas as páginas; o navegador só baixa as faces usadas.
+      Antes vinham do Google Fonts, com um conjunto por página (ver `rewrite-plan.md`).
 
 ## Login (`/login`)
 
@@ -245,7 +245,7 @@ registrada (MAN).
 | G8 | IN (✓ na opção ativa, fecha ao clicar fora, engrenagem), AH (troca de tema) |
 | G9, G10 | MI (Alt+C, `?nocache`), IN (`?clear_cache`, `?bust`) |
 | G11 | DE (títulos de 8 páginas) |
-| G12 | DE (favicon e conjunto de fontes de cada página) |
+| G12 | DE (favicon e fontes declaradas em cada página) |
 | L1–L3 | AH (erro do servidor, redirect), IN ("Autenticando..." + spinner, erro de rede) |
 | L4 | RL (5 falhas → 429 "Tente novamente em X segundos", inclusive para a senha certa), SV |
 | L5 | API (cookie HttpOnly, SameSite=Lax, sem Secure em HTTP, Max-Age de 7 dias; `login_failed` no log) |

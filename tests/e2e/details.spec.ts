@@ -31,23 +31,19 @@ test('unknown pages also require a session (G1)', async ({ browser }, testInfo) 
   await context.close();
 });
 
-test('favicon and the fonts of each page (G12)', async ({ page }) => {
-  const fontsOf = async (path: string) => {
+test('favicon and self-hosted fonts on every page (G12)', async ({ page }) => {
+  const declaredFamilies = async (path: string) => {
     await page.goto(path);
     await expect(page.locator('link[rel~="icon"]')).toHaveCount(1);
-    const links = page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]');
-    await expect(links).toHaveCount(1);
-    return decodeURIComponent((await links.getAttribute('href')) ?? '');
+    await expect(page.locator('link[href*="fonts.googleapis.com"]')).toHaveCount(0);
+    return page.evaluate(() => new Set([...document.fonts].map((face) => face.family.replaceAll('"', ''))));
   };
-  const interfaceFonts =
-    'family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=JetBrains+Mono:wght@400;500&display=swap';
-  expect(await fontsOf('/')).toContain(interfaceFonts);
-  expect(await fontsOf('/conta')).toContain(interfaceFonts);
-  expect(await fontsOf('/pds?tag=teste-1')).toContain(
-    'JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400..700;1,400..700',
-  );
-  expect(await fontsOf('/pds/questoes')).toContain('&family=Lora:');
-  expect(await fontsOf('/configuracoes')).toContain('JetBrains+Mono:ital,wght@0,400..700;1,400..700&family=Lora:');
+  for (const path of ['/', '/conta', '/pds?tag=teste-1', '/pds/questoes', '/configuracoes']) {
+    const families = await declaredFamilies(path);
+    for (const family of ['EB Garamond', 'Newsreader', 'JetBrains Mono', 'Lora']) {
+      expect(families.has(family), `${family} declared on ${path}`).toBe(true);
+    }
+  }
 });
 
 test('tag dropdown: keyboard navigation and closing the theme menu (M3)', async ({ page }) => {

@@ -45,6 +45,7 @@ e as decisões tomadas durante a execução (seção "Registro de decisões").
 | Página 404 | Página padrão do Astro (logo do framework, fundo escuro), `Path: ...` | Página no visual do site com link "Voltar à Biblioteca" (mesmo título e mesma exigência de login) |
 | Validação do conteúdo | `npm run build` em `site/` validava o frontmatter de `archive/` (content collections) | `npm run validate:archive`, com as mesmas regras (incluindo imagens referenciadas que precisam existir) |
 | `DATA_DIR` relativo | Relativo a `site/` (`../data`) | Relativo à raiz do repositório / `APP_ROOT` (`./data`); o deploy recusa um `.env` antigo que apontaria para outro lugar |
+| Fontes | Google Fonts, um conjunto de famílias por página | Servidas pelo app (`@fontsource-variable`, `styles/fonts.css`) com os mesmos nomes de família: funcionam offline (app Android) e não dependem de terceiros |
 
 ## Fases
 
