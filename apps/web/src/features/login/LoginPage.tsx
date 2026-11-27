@@ -12,7 +12,7 @@ type SubmitState = 'idle' | 'submitting' | 'success';
 
 export function LoginPage() {
   usePageChrome(
-    'Acesso à Biblioteca | Cadernos de Estudo Acadêmico',
+    'Acesso à Biblioteca',
     'min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors duration-200 flex flex-col justify-between py-8 px-4 sm:px-6',
   );
   const [params] = useSearchParams();

@@ -254,7 +254,7 @@ function SubjectCard({ subject }: { subject: SubjectView }) {
 }
 
 export function HomePage({ session }: { session: SessionInfo }) {
-  usePageChrome('Cadernos de Estudo Acadêmico | Biblioteca');
+  usePageChrome('Home');
   const sidebar = useSidebar();
   const subjectsQuery = useQuery(subjectsQueryOptions());
   const [search, setSearch] = useState('');

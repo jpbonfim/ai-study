@@ -284,7 +284,7 @@ const MATH_MIN_OPTIONS: [string, string, string][] = [
 const pxNumber = (value: string) => String(Number.parseInt(value, 10) || 0);
 
 export function SettingsPage(_props: { session: SessionInfo }) {
-  usePageChrome('Configurações de Leitura | Cadernos de Estudo');
+  usePageChrome('Configurações de Leitura');
   const sidebar = useSidebar();
   const navigate = useNavigate();
   const subjectsQuery = useQuery(subjectsQueryOptions());

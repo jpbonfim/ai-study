@@ -34,8 +34,8 @@ cada item; onde a evidência é só a comparação visual ou de conteúdo, ela d
 - [x] G9. Atalho global Alt+C limpa o cache local de estudo e recarrega a página.
 - [x] G10. Parâmetros `?nocache`, `?clear_cache`, `?bust` limpam o cache de capítulos (não as questões
       recentes nem as preferências) e são removidos da URL.
-- [x] G11. Títulos de aba: `"<título> | Caderno de Estudos"` nas páginas de leitura; títulos próprios
-      em home, login, conta, configurações e admin.
+- [x] G11. Títulos de aba: o título do documento nas páginas de leitura, "Home" na página inicial e
+      títulos próprios em login, conta, configurações e admin.
 - [x] G12. Favicon e fontes servidas pelo próprio app (EB Garamond, Newsreader, JetBrains Mono e
       Lora, variáveis, com itálicos) em todas as páginas; o navegador só baixa as faces usadas.
       Antes vinham do Google Fonts, com um conjunto por página (ver `rewrite-plan.md`).

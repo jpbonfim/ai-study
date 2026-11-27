@@ -61,7 +61,7 @@ export function createTokenAuthClient(accounts: DeviceAccounts): AuthClient {
         return { ok: false, error: unreachableMessage(server) };
       }
       const data = (await res.json().catch(() => null)) as (Partial<TokenLogin> & { error?: string }) | null;
-      if (!data) return { ok: false, error: `${server} não respondeu como um servidor do Caderno de Estudos.` };
+      if (!data) return { ok: false, error: `${server} não respondeu como um servidor do AI Study.` };
       if (!res.ok || !data.token) return { ok: false, error: data.error || '' };
       await accounts.signIn(server, data.token);
       return { ok: true };

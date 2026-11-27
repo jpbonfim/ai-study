@@ -20,7 +20,7 @@ export function buildOfflineHtml(materiaName: string, db: OfflineDatabase, image
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${materiaName} - Caderno de Estudos Offline</title>
+    <title>${materiaName}</title>
     <!-- Marked -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <!-- KaTeX -->
@@ -578,7 +578,7 @@ export function buildOfflineHtml(materiaName: string, db: OfflineDatabase, image
     <header class="header-bar">
         <div class="header-top-row">
             <div>
-                <span class="materia-badge">Caderno de Estudos Offline</span>
+                <span class="materia-badge">AI Study Offline</span>
                 <h1 class="materia-title">${materiaName}</h1>
             </div>
 

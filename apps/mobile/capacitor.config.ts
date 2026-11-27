@@ -11,7 +11,7 @@ const allowCleartext = process.env.CAP_ALLOW_CLEARTEXT === 'true';
 
 const config: CapacitorConfig = {
   appId: 'ai.study',
-  appName: 'Caderno de Estudos',
+  appName: 'AI Study',
   webDir: '../web/dist-native',
   server: {
     androidScheme: 'https',

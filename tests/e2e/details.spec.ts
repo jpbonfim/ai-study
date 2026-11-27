@@ -7,13 +7,13 @@ test.beforeEach(async ({ page }) => login(page));
 
 test('page titles (G11)', async ({ page }) => {
   const titles: Record<string, string> = {
-    '/': 'Cadernos de Estudo Acadêmico | Biblioteca',
-    '/pds?tag=teste-1': 'Processamento Digital de Sinais (PTC3214) | Caderno de Estudos',
-    '/pds/questoes': 'Banco de Questões | Processamento Digital de Sinais | Caderno de Estudos',
+    '/': 'Home',
+    '/pds?tag=teste-1': 'Processamento Digital de Sinais (PTC3214)',
+    '/pds/questoes': 'Banco de Questões | Processamento Digital de Sinais',
     '/pds/questoes/teste-1-2023-q1':
-      'Efeito do Amostrador-Segurador na Fase e Amplitude | Processamento Digital de Sinais | Caderno de Estudos',
+      'Efeito do Amostrador-Segurador na Fase e Amplitude | Processamento Digital de Sinais',
     '/conta': 'Minha Conta & Gerenciamento de Arquivos | Biblioteca Acadêmica',
-    '/configuracoes': 'Configurações de Leitura | Cadernos de Estudo',
+    '/configuracoes': 'Configurações de Leitura',
     '/admin': 'Painel de Administração | Biblioteca Acadêmica',
     '/nao-existe/x/y': '404: Not Found',
   };

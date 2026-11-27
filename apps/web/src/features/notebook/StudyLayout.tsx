@@ -81,7 +81,7 @@ export function StudyLayout({
   onNavigateReady,
   children,
 }: StudyLayoutProps) {
-  usePageChrome(`${title} | Caderno de Estudos`);
+  usePageChrome(title);
   const sidebar = useSidebar();
   const refreshContent = useContentEnhancers();
   const slug = subject.slug;

@@ -115,7 +115,7 @@ test('offline export downloads the subject as a single HTML file', async ({ page
   expect(file.suggestedFilename()).toBe('processamento-digital-de-sinais.html');
   if (testInfo.project.name === 'old') return; // the previous export read an unrelated folder
   const html = await (await import('node:fs')).promises.readFile((await file.path()) as string, 'utf8');
-  expect(html).toContain('Caderno de Estudos Offline');
+  expect(html).toContain('AI Study Offline');
   expect(html).toContain('Capítulo 2: Amostragem e Reconstrução de Sinais');
   // Self-contained: theory/resolution become <details> and question figures travel as data URIs.
   expect(html).toContain('<details class="theory">');
