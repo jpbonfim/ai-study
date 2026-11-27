@@ -26,8 +26,25 @@ function nativeBuildOptions(mode: string) {
   return mode === 'native' ? { outDir: 'dist-native' } : {};
 }
 
+/**
+ * Android app: the page is drawn behind the system bars (see platform/native/native.css). Capacitor's
+ * SystemBars plugin only lets it, and hands it the safe-area insets, when the served HTML declares
+ * `viewport-fit=cover`: it checks as soon as the page is visible, before any script could add it.
+ */
+function nativeViewportFitCover(mode: string): Plugin {
+  return {
+    name: 'native-viewport-fit-cover',
+    transformIndexHtml(html) {
+      if (mode !== 'native') return html;
+      const viewportMeta = /(<meta name="viewport" content=")([^"]*)(")/;
+      if (!viewportMeta.test(html)) throw new Error('index.html has no viewport meta tag to mark viewport-fit=cover');
+      return html.replace(viewportMeta, (_tag, start, content, end) => `${start}${content}, viewport-fit=cover${end}`);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [inlinePreferencesBootstrap(), react(), tailwindcss()],
+  plugins: [inlinePreferencesBootstrap(), nativeViewportFitCover(mode), react(), tailwindcss()],
   server: {
     port: Number(process.env.WEB_PORT || 5173),
     proxy: {

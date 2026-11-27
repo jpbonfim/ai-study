@@ -3,11 +3,12 @@ import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { consumeBackAction } from '../../lib/back-handlers';
 import './native.css';
 
-/** Edge-to-edge layout: the page is drawn behind the system bars (see native.css). */
+/**
+ * Edge-to-edge layout: the page is drawn behind the system bars (see native.css). The native build's
+ * HTML already declares `viewport-fit=cover` (vite.config.ts), which the SystemBars plugin requires.
+ */
 function enableEdgeToEdge(): void {
   document.documentElement.classList.add('native-app');
-  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  if (viewport && !viewport.content.includes('viewport-fit')) viewport.content += ', viewport-fit=cover';
 }
 
 /** Light or dark system bar icons, following the theme (`dark` class on `<html>`). */
