@@ -24,6 +24,14 @@ allprojects {
     }
 }
 
+// Every Android module (the app, Capacitor and its plugins) builds with the Build-Tools pinned in
+// variables.gradle instead of the Android Gradle Plugin's default revision.
+subprojects {
+    plugins.withType(com.android.build.gradle.api.AndroidBasePlugin).configureEach {
+        android.buildToolsVersion = rootProject.ext.buildToolsVersion
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }
