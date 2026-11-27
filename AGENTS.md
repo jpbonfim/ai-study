@@ -1,6 +1,6 @@
 # Plataforma de Estudo Acadêmico
 
-Plataforma de estudo (cadernos teóricos e questões de prova resolvidas) organizada como monorepo npm workspaces: SPA React + Vite (`apps/web`), servidor de API Hono em Node.js com SQLite (`apps/server`) e pipeline de conteúdo compartilhado com marked, KaTeX e Shiki (`packages/content`).
+Plataforma de estudo (cadernos teóricos e questões de prova resolvidas) organizada como monorepo npm workspaces: SPA React + Vite (`apps/web`), servidor de API Hono em Node.js com SQLite (`apps/server`), app Android com Capacitor que empacota a mesma SPA e adiciona leitura offline (`apps/mobile`, veja `apps/mobile/README.md`) e pipeline de conteúdo compartilhado com marked, KaTeX e Shiki (`packages/content`).
 
 Este arquivo é a fonte única de instruções para todos os agentes e subagentes que operam neste repositório. `CLAUDE.md` é um symlink para ele e `.claude/skills` é um symlink para `.agents/skills`: edite apenas `AGENTS.md` e `.agents/`.
 
@@ -12,6 +12,7 @@ npm run dev               # API em :3000, app web em http://localhost:5173
 npm run validate:archive  # valida o frontmatter de todos os documentos em archive/ (após gerar conteúdo)
 npm run check             # typecheck, lint e testes unitários/de integração
 npm run build             # build de produção (apps/web/dist + apps/server/dist/server.mjs)
+npm run build:android     # build do app Android (apps/web/dist-native + cap sync); exige VITE_API_BASE_URL
 ```
 
 O deploy gera uma release localmente e a ativa na VPS (`scripts/deploy.sh`); veja `docs/deploy.md`.

@@ -1,0 +1,136 @@
+# App Android (Capacitor)
+
+O app é a mesma interface de `apps/web`, compilada com `vite build --mode native` e empacotada pelo
+[Capacitor](https://capacitorjs.com) num projeto Android (`android/`). Em relação ao site, ele:
+
+- fala com o servidor configurado no build (`VITE_API_BASE_URL`) usando um token
+  (`POST /api/auth/token`) guardado no aparelho, em vez do cookie;
+- baixa matérias inteiras (resumos, questões e figuras) para ler sem internet (página
+  `/offline`, botão de download no menu lateral da matéria) e as atualiza sozinho quando abre
+  conectado (cópias com mais de 12 h);
+- abre offline com a última sessão confirmada, mostrando só as matérias baixadas;
+- desenha atrás das barras do sistema (edge-to-edge), com o botão/gesto voltar fechando o menu
+  antes de navegar.
+
+## Onde fica cada parte
+
+| Parte | Arquivos |
+|---|---|
+| Configuração do Capacitor | `capacitor.config.ts` |
+| Projeto Android | `android/` (gerado por `cap add android`; `MainActivity.java` liga o edge-to-edge) |
+| Serviços nativos da interface | `apps/web/src/platform/native/` (token, armazenamento, barras do sistema) |
+| Cópias offline (independente de plataforma, com testes) | `apps/web/src/offline/`, `apps/web/test/offline-library.test.ts` |
+| Telas | `apps/web/src/features/offline/` |
+| API usada só pelo app | `POST /api/auth/token`, `GET /api/documents/:owner/:slug/media`, CORS (`CORS_ALLOWED_ORIGINS`) |
+
+Os pacotes `@capacitor/*` aparecem em `apps/web/package.json` (o JavaScript importa as APIs) e em
+`apps/mobile/package.json` (o `cap sync` registra os plugins nativos a partir daqui), sempre com a
+mesma versão; `test/capacitor-dependencies.test.ts` falha se divergirem. Para adicionar um plugin,
+instale nos dois workspaces.
+
+## Preparar o computador
+
+1. **Node.js 24** e `npm install` na raiz do repositório.
+2. **JDK 21** (`java -version`). No Ubuntu: `sudo apt install openjdk-21-jdk`.
+3. **Android Studio** (`sudo snap install android-studio --classic` no Ubuntu). Na primeira
+   execução, em *SDK Manager*, instale: *Android SDK Platform 36*, *Android SDK Build-Tools*,
+   *Android SDK Platform-Tools* e *Android SDK Command-line Tools*.
+4. Variáveis de ambiente (ex.: `~/.zshrc`):
+   ```bash
+   export ANDROID_HOME="$HOME/Android/Sdk"
+   export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin"
+   ```
+5. **Celular** (recomendado no lugar do emulador): ative as *Opções do desenvolvedor* e a
+   *Depuração USB*, conecte por USB e confira com `adb devices`. No Linux, instale as regras udev:
+   `sudo apt install android-sdk-platform-tools-common`.
+   Para usar o **emulador**, crie um aparelho no *Device Manager* e, no Linux, adicione seu usuário
+   ao grupo `kvm` (`sudo usermod -aG kvm $USER`, depois saia e entre na sessão).
+
+## Servidor
+
+O app só funciona com um servidor que tenha as rotas novas (faça o deploy desta branch antes) e
+que aceite a origem do app no CORS: `CORS_ALLOWED_ORIGINS` no `.env` do servidor precisa conter
+`https://localhost` (é o padrão quando a variável não existe).
+
+## Gerar e instalar
+
+```bash
+# Servidor que o app vai usar (arquivo fora do git):
+echo 'VITE_API_BASE_URL=https://seu-dominio.com.br' > apps/web/.env.native.local
+
+npm run build:android                          # build web (modo native) + cap sync
+npm run run:android --workspace @ai-study/mobile   # instala e abre no celular/emulador conectado
+# ou abra no Android Studio e use o botão Run:
+npm run open --workspace @ai-study/mobile
+```
+
+Depois de qualquer mudança em `apps/web`, rode `npm run build:android` de novo (a interface vai
+dentro do APK). Mudanças só em `android/` não precisam de rebuild da web.
+
+**Depurar:** com o app aberto no celular, acesse `chrome://inspect` no Chrome do computador e
+clique em *inspect* na WebView do app (console, rede, DOM, armazenamento).
+
+## Desenvolver contra o servidor local
+
+O app é servido em `https://localhost` dentro do aparelho, então `localhost` não aponta para o seu
+computador. Use o IP da máquina na rede (ou `10.0.2.2` no emulador) e libere HTTP sem TLS só nesse
+build:
+
+```bash
+npm run dev                                    # API em 0.0.0.0:3000 (HOST padrão)
+VITE_API_BASE_URL=http://192.168.0.10:3000 CAP_ALLOW_CLEARTEXT=true npm run build:android
+npm run run:android --workspace @ai-study/mobile
+```
+
+Antes de gerar um APK para uso real, rode o build de novo **sem** `CAP_ALLOW_CLEARTEXT`.
+
+Para iterar mais rápido, o bundle nativo também roda no navegador do computador (os plugins do
+Capacitor têm implementação web: token em `localStorage`, arquivos offline em IndexedDB):
+
+```bash
+CORS_ALLOWED_ORIGINS=http://localhost:5180 npm run dev --workspace @ai-study/server
+cd apps/web && VITE_API_BASE_URL=http://127.0.0.1:3000 WEB_PORT=5180 npx vite --mode native
+```
+
+## APK de release (assinado)
+
+1. Crie a chave de assinatura **uma única vez** e guarde-a com backup (sem ela não dá para
+   publicar atualizações que o Android aceite por cima da versão instalada):
+   ```bash
+   keytool -genkeypair -v -keystore ~/chaves/caderno-release.jks -alias caderno \
+     -keyalg RSA -keysize 4096 -validity 10000
+   ```
+2. Crie `apps/mobile/android/keystore.properties` (ignorado pelo git):
+   ```properties
+   storeFile=/home/<usuario>/chaves/caderno-release.jks
+   storePassword=...
+   keyAlias=caderno
+   keyPassword=...
+   ```
+3. A cada versão, aumente `versionCode` (inteiro) e `versionName` em `android/app/build.gradle`.
+4. Gere: `npm run build:android && npm run apk:release --workspace @ai-study/mobile`. O APK fica em
+   `android/app/build/outputs/apk/release/app-release.apk` (e o `.aab` para a Play Store em
+   `android/app/build/outputs/bundle/release/`). Para instalar direto: `adb install -r <apk>`.
+
+## Ícone e tela de abertura
+
+O projeto usa os ícones padrão do Capacitor. Para gerar os do app a partir de uma imagem
+quadrada de 1024 px (`apps/mobile/assets/icon.png`, e opcionalmente `splash.png`):
+
+```bash
+cd apps/mobile && npx @capacitor/assets generate --android
+```
+
+## Limitações conhecidas
+
+- O `appId` é `com.aistudy.caderno` (em `capacitor.config.ts` e `android/app/build.gradle`). Ele
+  identifica o app no Android: troque **antes** de distribuir a primeira versão, se quiser outro.
+- O conteúdo baixado não inclui as "tags de outros usuários" (só a própria matéria).
+- A exportação ZIP da página de conta fica escondida no app (a WebView não faz downloads do
+  navegador); a exportação HTML offline do site é substituída pelo download para o app.
+- Não há checagem de compatibilidade de versão entre app e servidor: mantenha o servidor
+  atualizado antes de distribuir um APK novo.
+- O token fica nas preferências do app (área privada, sem backup do Android), sem criptografia
+  adicional.
+- Ainda não foi compilado nem testado em aparelho: o código nativo (`MainActivity`, Gradle) só
+  foi gerado e revisado, e a interface foi testada com o bundle nativo no navegador.

@@ -19,6 +19,14 @@ reinicia o serviço. Nada aqui foi executado no servidor ainda.
   `APP_ROOT=/opt/study-site` e `EnvironmentFile=/opt/study-site/.env`.
 - **Caddy**: serve `app/web` (SPA) e encaminha `/api/*` e `/admin/api/*` para `127.0.0.1:3000`.
 
+## App Android
+
+O app (`apps/mobile`) não é publicado pelo deploy: ele chama a API deste servidor de outra origem
+(`https://localhost`, dentro do aparelho) com um token. Para isso o `.env` do servidor precisa
+liberar essa origem em `CORS_ALLOWED_ORIGINS` (padrão `https://localhost`; vazio desliga). O Caddy
+encaminha `/api/*` sem mudanças, inclusive as requisições `OPTIONS` de preflight. Faça o deploy do
+servidor antes de distribuir um APK que dependa de rotas novas.
+
 ## Servidor novo (ou migração para outro VPS)
 
 `scripts/setup-vps.sh <usuario>@<ip>` roda na sua máquina: valida a configuração, envia
