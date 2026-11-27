@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+/* `dark:` follows the app's theme (the `dark` class set by document-preferences.ts), not the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
 /* Sources Tailwind must scan besides this app: HTML classes emitted by the content renderer. */
 @source "../../../../packages/content/src";
 @import "katex/dist/katex.min.css";
