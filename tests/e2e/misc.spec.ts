@@ -37,7 +37,7 @@ test('mobile header shows the section being read', async ({ page }) => {
   await expect(page.locator('#mobile-current-section')).toHaveText(/1\.3 Cadeia Geral/, { timeout: 10_000 });
 });
 
-test('edge swipe opens the mobile menu and a left swipe closes it', async ({ browser }, testInfo) => {
+test('a right swipe from anywhere opens the mobile menu and a left swipe closes it', async ({ browser }, testInfo) => {
   const context = await browser.newContext({
     baseURL: testInfo.project.use.baseURL,
     viewport: { width: 390, height: 844 },
@@ -57,7 +57,8 @@ test('edge swipe opens the mobile menu and a left swipe closes it', async ({ bro
       },
       [fromX, toX],
     );
-  await swipe(10, 120);
+  // Starts mid-screen, away from the edge Android's gesture navigation keeps for "back".
+  await swipe(150, 280);
   await expect(page.locator('#academic-sidebar')).not.toHaveClass(/-translate-x-full/);
   await swipe(300, 150);
   await expect(page.locator('#academic-sidebar')).toHaveClass(/-translate-x-full/);

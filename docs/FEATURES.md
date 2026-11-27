@@ -26,8 +26,9 @@ cada item; onde a evidência é só a comparação visual ou de conteúdo, ela d
 - [x] G6. Menu lateral recolhível no desktop (botão X → recolhe; botão flutuante ☰ no canto superior
       esquerdo reabre), estado persistido em `study_sidebar_collapsed`.
 - [x] G7. Mobile: barra superior fixa com botão que abre o menu como gaveta + backdrop; clicar no
-      backdrop ou num link fecha; gesto de swipe a partir da borda esquerda abre e swipe para a
-      esquerda fecha, ignorando gestos iniciados em tabelas/fórmulas/código/áreas roláveis.
+      backdrop ou num link fecha; swipe para a direita iniciado em qualquer ponto da tela abre (longe
+      da borda, que o Android usa para "voltar") e swipe para a esquerda fecha, ignorando gestos
+      iniciados em tabelas/fórmulas/código/áreas roláveis.
 - [x] G8. `HeaderActions`: botão redondo de tema (ícone muda conforme o tema; dropdown com 3 opções e
       ✓ na ativa; fecha ao clicar fora), engrenagem → `/configuracoes`, X → fecha/recolhe o menu.
 - [x] G9. Atalho global Alt+C limpa o cache local de estudo e recarrega a página.

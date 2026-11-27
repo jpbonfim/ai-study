@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isNativeApp } from '../platform/runtime';
 import { readItem, STORAGE_KEYS, writeItem } from '../preferences/storage';
 import { pushBackHandler } from './back-handlers';
 import { isInsideScrollable } from './scrollable';
@@ -8,11 +7,23 @@ const DESKTOP_MIN_WIDTH = 1024;
 const isDesktop = () => window.innerWidth >= DESKTOP_MIN_WIDTH;
 
 /**
- * Width of the left-edge zone where a swipe opens the drawer. Android's gesture navigation takes
- * swipes starting at the very edge as "back", so the app accepts swipes starting further in.
+ * Swipe that opens (rightwards) or closes (leftwards) the mobile drawer. It may start anywhere on
+ * the page: Android's gesture navigation takes swipes from the screen edge as "back", so an
+ * edge-only gesture left too narrow a strip. Swipes that start inside something scrolling on its
+ * own (tables, formulas, code, diagrams) are left to it.
  */
-const edgeZoneWidth = () =>
-  isNativeApp ? Math.min(72, window.innerWidth * 0.2) : Math.min(28, window.innerWidth * 0.08);
+const SWIPE_MIN_DISTANCE_PX = 50;
+/** The horizontal movement must be at least this many times the vertical one (not a scroll). */
+const SWIPE_MIN_HORIZONTAL_RATIO = 1.8;
+const SWIPE_MAX_DURATION_MS = 700;
+
+function isHorizontalSwipe(dx: number, dy: number, durationMs: number): boolean {
+  return (
+    Math.abs(dx) >= SWIPE_MIN_DISTANCE_PX &&
+    Math.abs(dx) >= Math.abs(dy) * SWIPE_MIN_HORIZONTAL_RATIO &&
+    durationMs <= SWIPE_MAX_DURATION_MS
+  );
+}
 
 export interface SidebarControls {
   /** Mobile drawer state. */
@@ -28,8 +39,8 @@ export interface SidebarControls {
 }
 
 /**
- * Sidebar behavior shared by every page with a side menu: mobile drawer with backdrop and edge
- * swipe, desktop collapse persisted in `study_sidebar_collapsed` (class on `<html>`).
+ * Sidebar behavior shared by every page with a side menu: mobile drawer with backdrop and
+ * horizontal swipe, desktop collapse persisted in `study_sidebar_collapsed` (class on `<html>`).
  */
 export function useSidebar(): SidebarControls {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -75,10 +86,9 @@ export function useSidebar(): SidebarControls {
       if (!touch || startedInScrollable) return;
       const dx = touch.clientX - startX;
       const dy = touch.clientY - startY;
-      if (Math.abs(dy) > 30 || Math.abs(dx) < Math.abs(dy) * 2.2 || Date.now() - startTime > 450) return;
-      const isEdgeSwipe = startX <= edgeZoneWidth();
-      if (!openRef.current && dx > 45 && isEdgeSwipe) setMobileOpen(true);
-      else if (openRef.current && dx < -45) setMobileOpen(false);
+      if (!isHorizontalSwipe(dx, dy, Date.now() - startTime)) return;
+      if (!openRef.current && dx > 0) setMobileOpen(true);
+      else if (openRef.current && dx < 0) setMobileOpen(false);
     };
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
