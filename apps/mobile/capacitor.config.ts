@@ -10,7 +10,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const allowCleartext = process.env.CAP_ALLOW_CLEARTEXT === 'true';
 
 const config: CapacitorConfig = {
-  appId: 'com.aistudy.caderno',
+  appId: 'ai.study',
   appName: 'Caderno de Estudos',
   webDir: '../web/dist-native',
   server: {

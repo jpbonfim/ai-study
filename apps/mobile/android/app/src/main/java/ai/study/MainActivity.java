@@ -1,4 +1,4 @@
-package com.aistudy.caderno;
+package ai.study;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

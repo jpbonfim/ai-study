@@ -123,8 +123,10 @@ cd apps/mobile && npx @capacitor/assets generate --android
 
 ## Limitações conhecidas
 
-- O `appId` é `com.aistudy.caderno` (em `capacitor.config.ts` e `android/app/build.gradle`). Ele
-  identifica o app no Android: troque **antes** de distribuir a primeira versão, se quiser outro.
+- O identificador do app é `ai.study` (`appId` em `capacitor.config.ts`, `applicationId` e
+  `namespace` em `android/app/build.gradle`, pacote do `MainActivity.java` e `strings.xml`).
+  Depois que alguém instalar o app, ele não pode mais mudar: um APK com outro identificador vira
+  outro app, sem o login e as matérias baixadas.
 - O conteúdo baixado não inclui as "tags de outros usuários" (só a própria matéria).
 - A exportação ZIP da página de conta fica escondida no app (a WebView não faz downloads do
   navegador); a exportação HTML offline do site é substituída pelo download para o app.
