@@ -2,8 +2,8 @@
  * Types of the JSON API, shared with the web app (type-only imports, no runtime coupling).
  */
 export type { Indexed, StoredDocument } from '../archive/document-index';
-export type { MediaFileEntry, SubjectMediaIndex } from '../archive/media-files';
 export type { Notebook, OtherSource, SubjectView } from '../archive/subject-catalog';
+export type { SubjectFileEntry, SubjectFileIndex } from '../archive/subject-file-index';
 export type { LogEntry } from '../logs/activity-log';
 export type { PermissionListing } from '../permissions/permission-repository';
 export type { ArchiveManifest } from '../transfer/archive-transfer';

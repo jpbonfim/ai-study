@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ADMIN, SUBJECT_FILES, startTestServer, type TestServer, writeArchive } from './helpers';
 
-/** What the Android app relies on: token login, cross-origin access and the subject media index. */
+/** What the Android app relies on: token login, cross-origin access and the subject file index. */
 
 const APP_ORIGIN = 'https://localhost';
 
@@ -94,9 +94,9 @@ describe('cross-origin access', () => {
   });
 });
 
-describe('subject media index', () => {
-  it('lists every figure with a version and the lookup folders', async () => {
-    const res = await server.request('/api/documents/1/pds/media', {
+describe('subject file index', () => {
+  it('lists every archive file with a version and the media lookup folders', async () => {
+    const res = await server.request('/api/documents/1/pds/files', {
       headers: { authorization: `Bearer ${await adminToken()}` },
     });
     expect(res.status).toBe(200);
@@ -105,16 +105,27 @@ describe('subject media index', () => {
       files: { path: string; version: string; size: number }[];
     };
     expect(index.searchFolders).toEqual(['', 'questoes', 'resumos', 'resumos/materia']);
-    expect(index.files.map((f) => f.path)).toEqual(['questoes/fig.png', 'resumos/materia/img/plot.svg']);
-    expect(index.files[0]).toMatchObject({ size: 3, version: expect.stringMatching(/^\d+-3$/) });
+    expect(index.files.map((f) => f.path)).toEqual([
+      'materia.json',
+      'questoes/fig.png',
+      'questoes/q1.mdx',
+      'resumos/cap-1.mdx',
+      'resumos/materia/01-base.mdx',
+      'resumos/materia/img/plot.svg',
+    ]);
+    expect(index.files.find((f) => f.path === 'questoes/fig.png')).toMatchObject({
+      size: 3,
+      version: expect.stringMatching(/^\d+-3$/),
+    });
   });
 
-  it('serves listed paths through the media endpoint', async () => {
-    const res = await server.request('/api/media?user=1&materia=pds&path=resumos/materia/img/plot.svg', {
-      headers: { authorization: `Bearer ${await adminToken()}` },
-    });
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toBe('image/svg+xml');
+  it('serves listed paths, documents included, through the media endpoint', async () => {
+    const headers = { authorization: `Bearer ${await adminToken()}` };
+    const figure = await server.request('/api/media?user=1&materia=pds&path=resumos/materia/img/plot.svg', { headers });
+    expect(figure.status).toBe(200);
+    expect(figure.headers.get('content-type')).toBe('image/svg+xml');
+    const document = await server.request('/api/media?user=1&materia=pds&path=questoes/q1.mdx', { headers });
+    expect(await document.text()).toBe(SUBJECT_FILES['pds/questoes/q1.mdx']);
   });
 
   it('is protected by the subject permission', async () => {
@@ -127,13 +138,13 @@ describe('subject media index', () => {
     expect(created.status).toBe(201);
     const colleagueToken = ((await (await tokenLogin('colega', 'secret1')).json()) as { token: string }).token;
 
-    const anonymous = await server.request('/api/documents/1/pds/media');
+    const anonymous = await server.request('/api/documents/1/pds/files');
     expect(anonymous.status).toBe(401);
-    const forbidden = await server.request('/api/documents/1/pds/media', {
+    const forbidden = await server.request('/api/documents/1/pds/files', {
       headers: { authorization: `Bearer ${colleagueToken}` },
     });
     expect(forbidden.status).toBe(403);
-    const missing = await server.request('/api/documents/1/nao-existe/media', {
+    const missing = await server.request('/api/documents/1/nao-existe/files', {
       headers: { authorization: `Bearer ${token}` },
     });
     expect(missing.status).toBe(404);

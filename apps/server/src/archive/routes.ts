@@ -7,9 +7,10 @@ import { type AppContext, type AppEnv, currentUser, jsonError, parsePositiveInt 
 import type { SubjectAccessPolicy } from '../permissions/authorization';
 import { type ArchiveStore, InvalidPathError } from './archive-store';
 import type { DocumentIndex, StoredDocument } from './document-index';
-import { findMediaFile, indexSubjectMedia, MEDIA_TYPES } from './media-files';
+import { findMediaFile, MEDIA_TYPES } from './media-files';
 import { buildOfflineExport } from './offline-export';
 import type { SubjectCatalog } from './subject-catalog';
+import { indexSubjectFiles } from './subject-file-index';
 
 interface ArchiveRouteDeps {
   store: ArchiveStore;
@@ -68,13 +69,13 @@ export function archiveRoutes(deps: ArchiveRouteDeps) {
     return documentResponse(c, deps.documents.readQuestion(subject.dir, subject.slug, c.req.param('questionId')));
   });
 
-  /** Every figure of a subject with its version, for clients that keep subjects offline. */
-  app.get('/api/documents/:ownerId/:slug/media', (c) => {
+  /** Every file of a subject with its version, for clients that keep exact copies (Android app). */
+  app.get('/api/documents/:ownerId/:slug/files', (c) => {
     const subject = readableSubjectDir(c);
     if (subject instanceof Response) return subject;
     if (!fs.existsSync(subject.dir)) return jsonError(c, 404, 'Matéria não encontrada.');
     c.header('Cache-Control', 'private, no-cache');
-    return c.json(indexSubjectMedia(subject.dir));
+    return c.json(indexSubjectFiles(subject.dir));
   });
 
   /** Raw documents and question figures of a subject, for the offline export built in the browser. */
