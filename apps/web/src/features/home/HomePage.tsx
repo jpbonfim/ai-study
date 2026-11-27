@@ -8,6 +8,9 @@ import { subjectsQueryOptions } from '../../content/queries';
 import { usePageChrome } from '../../lib/page-chrome';
 import { readLastVisited, readRecentSubjects, recordSubjectAccess } from '../../lib/study-history';
 import { useSidebar } from '../../lib/use-sidebar';
+import { offlineServices } from '../../offline/offline-services';
+import { OfflineNotice } from '../offline/OfflineNotice';
+import { useOfflineEntries } from '../offline/use-offline';
 
 export function subjectHref(subject: SubjectView): string {
   return subject.isShared ? `/${subject.slug}?owner=${subject.ownerUserId}` : `/${subject.slug}`;
@@ -259,6 +262,7 @@ export function HomePage({ session }: { session: SessionInfo }) {
     normalizeText(`${s.name} ${s.code} ${s.institution} ${s.description} ${s.topics.join(' ')}`).includes(query),
   );
   const user = session.user;
+  const offlineCount = useOfflineEntries().filter((e) => e.syncedAt).length;
 
   return (
     <>
@@ -377,7 +381,16 @@ export function HomePage({ session }: { session: SessionInfo }) {
             </div>
           </div>
 
-          <div className="shrink-0 p-3 sm:p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] sans-ui pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))]">
+          <div className="shrink-0 p-3 sm:p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] sans-ui pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] space-y-2">
+            {offlineServices() && (
+              <Link
+                to="/offline"
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
+              >
+                <span>Matérias offline</span>
+                <span className="font-mono text-[10px] text-[var(--text-muted)]">{offlineCount} baixada(s)</span>
+              </Link>
+            )}
             <Link
               to="/conta"
               className="block p-2.5 sm:p-3 rounded-xl bg-[var(--bg-page)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent)] transition-all duration-200 group cursor-pointer shadow-2xs"
@@ -418,6 +431,7 @@ export function HomePage({ session }: { session: SessionInfo }) {
           className="flex-1 lg:pl-80 w-full min-w-0 transition-[padding] duration-200 overflow-x-clip"
         >
           <div className="max-w-3xl mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-16 space-y-10 w-full min-w-0">
+            <OfflineNotice />
             <header className="pb-6 border-b border-[var(--border-strong)] space-y-2">
               <span className="sans-ui text-xs font-mono uppercase tracking-widest text-[var(--accent)] font-semibold">
                 Portal Acadêmico

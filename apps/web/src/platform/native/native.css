@@ -42,6 +42,9 @@ html.native-app .app-topbar {
 html.native-app .app-drawer {
   top: var(--safe-top);
   bottom: var(--safe-bottom);
+  /* Some drawers size themselves to the viewport (h-[100dvh]); the insets take part of it. */
+  height: auto;
+  max-height: none;
 }
 
 html.native-app .diagram-modal {

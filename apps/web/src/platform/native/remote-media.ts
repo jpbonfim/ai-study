@@ -1,28 +1,26 @@
 import { type MediaRef, mediaUrl } from '../../api/client';
 import { apiFetch } from '../../api/transport';
 
-/**
- * Figures fetched from the server with the bearer token (an `<img>` cannot send it) and shown
- * through object URLs, kept for the lifetime of the page.
- */
+/** A figure downloaded with the bearer token (an `<img>` cannot send it). */
+export async function fetchMedia(ref: MediaRef): Promise<Blob> {
+  const res = await apiFetch(mediaUrl(ref.ownerId, ref.materiaSlug, ref.path));
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.blob();
+}
+
+/** Figures fetched from the server and shown through object URLs, kept for the page's lifetime. */
 export class RemoteMediaLoader {
   private readonly urls = new Map<string, Promise<string>>();
 
   load(ref: MediaRef): Promise<string> {
-    const path = mediaUrl(ref.ownerId, ref.materiaSlug, ref.path);
-    let url = this.urls.get(path);
+    const key = mediaUrl(ref.ownerId, ref.materiaSlug, ref.path);
+    let url = this.urls.get(key);
     if (!url) {
-      url = fetchAsObjectUrl(path);
-      this.urls.set(path, url);
+      url = fetchMedia(ref).then((blob) => URL.createObjectURL(blob));
+      this.urls.set(key, url);
       // A failure is not cached: the next render tries again.
-      url.catch(() => this.urls.delete(path));
+      url.catch(() => this.urls.delete(key));
     }
     return url;
   }
-}
-
-async function fetchAsObjectUrl(path: string): Promise<string> {
-  const res = await apiFetch(path);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return URL.createObjectURL(await res.blob());
 }

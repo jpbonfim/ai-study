@@ -8,6 +8,7 @@ import { LoginPage } from '../features/login/LoginPage';
 import { NotFoundPage } from '../features/not-found/NotFoundPage';
 import { trackLocation } from '../lib/navigation-history';
 import { installCacheShortcut } from '../lib/study-cache';
+import { isNativeApp } from '../platform/runtime';
 import { applyDocumentPreferences, scopeForPath } from '../preferences/document-preferences';
 import { ThemeProvider } from '../preferences/theme';
 import { queryClient } from './query-client';
@@ -95,6 +96,10 @@ const router = createBrowserRouter([
       { path: '/configuracoes', lazy: protectedPage(pageModules.settings, (m, s) => <m.SettingsPage session={s} />) },
       { path: '/conta', lazy: protectedPage(pageModules.account, (m, s) => <m.AccountPage session={s} />) },
       { path: '/upload', element: <Navigate to="/conta" replace /> },
+      // Downloads for offline reading exist only in the Android app.
+      ...(isNativeApp
+        ? [{ path: '/offline', lazy: protectedPage(pageModules.offline, (m, s) => <m.OfflinePage session={s} />) }]
+        : []),
       {
         path: '/admin',
         lazy: protectedPage(pageModules.admin, (m, s) => <m.AdminPage session={s} />, { admin: true }),

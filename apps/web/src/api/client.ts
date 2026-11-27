@@ -7,6 +7,7 @@ import type {
   PublicUser,
   SessionInfo,
   StoredDocument,
+  SubjectMediaIndex,
   SubjectView,
 } from '@ai-study/server/api-types';
 import { apiFetch } from './transport';
@@ -67,6 +68,10 @@ export const api = {
     request<QuestionDocument>(
       `/api/documents/${owner}/${encodeURIComponent(slug)}/questions/${encodeURIComponent(id)}`,
     ),
+
+  /** Every figure of a subject with its version (offline copies). */
+  subjectMedia: (owner: number, slug: string) =>
+    request<SubjectMediaIndex>(`/api/documents/${owner}/${encodeURIComponent(slug)}/media`),
 
   admin: {
     users: () => request<{ users: PublicUser[] }>('/admin/api/users'),

@@ -7,8 +7,10 @@ import { DesktopSidebarOpenButton, MobileMenuIcon, SidebarBackdrop } from '../..
 import { usePageChrome } from '../../lib/page-chrome';
 import { readRecentQuestions, recordVisitedQuestion, saveStudyPosition } from '../../lib/study-history';
 import { useSidebar } from '../../lib/use-sidebar';
+import { isNativeApp } from '../../platform/runtime';
 import { readItem, STORAGE_KEYS, writeItem } from '../../preferences/storage';
 import { downloadOfflineExport } from '../export/offline-export';
+import { OfflineSubjectButton } from '../offline/OfflineSubjectButton';
 import { type QuestionEntry, sectionForTag, type TagOption, type TocItem } from './notebook-model';
 import { SidebarQuestions } from './SidebarQuestions';
 import type { StudyState } from './study-state';
@@ -472,31 +474,35 @@ export function StudyLayout({
                       )}
                     </h2>
                   </div>
-                  <a
-                    href={`/downloads/${slug}.html`}
-                    download={`${subject.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      void downloadOfflineExport(subject);
-                    }}
-                    className="sans-ui inline-flex items-center justify-center p-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-all shrink-0 cursor-pointer shadow-xs group"
-                    title={`Baixar todo o conteúdo de ${subject.name} em HTML offline standalone`}
-                    aria-label={`Baixar ${subject.name} offline`}
-                  >
-                    <svg
-                      className="w-4 h-4 transition-transform group-hover:translate-y-0.5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
+                  {isNativeApp ? (
+                    <OfflineSubjectButton subject={subject} />
+                  ) : (
+                    <a
+                      href={`/downloads/${slug}.html`}
+                      download={`${subject.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void downloadOfflineExport(subject);
+                      }}
+                      className="sans-ui inline-flex items-center justify-center p-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-all shrink-0 cursor-pointer shadow-xs group"
+                      title={`Baixar todo o conteúdo de ${subject.name} em HTML offline standalone`}
+                      aria-label={`Baixar ${subject.name} offline`}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                      />
-                    </svg>
-                  </a>
+                      <svg
+                        className="w-4 h-4 transition-transform group-hover:translate-y-0.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                        />
+                      </svg>
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
