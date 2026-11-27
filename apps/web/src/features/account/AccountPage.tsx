@@ -160,16 +160,23 @@ export function AccountPage({ session }: { session: SessionInfo }) {
                 <span>Painel Admin</span>
               </Link>
             )}
-            <a
-              href="/api/logout"
-              onClick={(event) => {
+            {/* Signs out through the auth client (the Android app talks to its chosen server); the native
+                POST to the same-origin route is the fallback while the script has not taken over. */}
+            <form
+              method="post"
+              action="/api/logout"
+              onSubmit={(event) => {
                 event.preventDefault();
                 void signOutAndLeave();
               }}
-              className="sans-ui px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors"
             >
-              {connectedServer ? 'Sair / Trocar conta ou servidor' : 'Sair da Sessão'}
-            </a>
+              <button
+                type="submit"
+                className="sans-ui px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors"
+              >
+                {connectedServer ? 'Sair / Trocar conta ou servidor' : 'Sair da Sessão'}
+              </button>
+            </form>
           </div>
         </div>
 

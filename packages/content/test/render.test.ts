@@ -146,3 +146,49 @@ describe('sanitizer', () => {
     expect(clean).toMatch(/<foreignObject[^>]*>\s*<div[^>]*class="system-fo-center"/);
   });
 });
+
+describe('<Derivation>', () => {
+  const render = (lines: string[]) => {
+    const html = sanitize(renderMarkdown(lines.join('\n'), { resolveAssetUrl }));
+    return new JSDOM(html).window.document;
+  };
+
+  it('renders a collapsed <details> keeping markdown and math inside', () => {
+    const doc = render([
+      'Resultado $y = ax$.',
+      '<Derivation title="Dedução de $y$">',
+      'Partindo da **definição**:',
+      '$$',
+      'y = \\sum_k a_k x',
+      '$$',
+      '- passo 1',
+      '</Derivation>',
+      'Texto seguinte.',
+    ]);
+    const details = doc.querySelector('details.derivation');
+    expect(details?.hasAttribute('open')).toBe(false);
+    expect(details?.querySelector('summary .katex')).not.toBeNull();
+    expect(details?.querySelector('.derivation-content strong')?.textContent).toBe('definição');
+    expect(details?.querySelector('.derivation-content .katex-display')).not.toBeNull();
+    expect(details?.querySelector('.derivation-content li')?.textContent).toBe('passo 1');
+    expect(details?.nextElementSibling?.textContent).toBe('Texto seguinte.');
+  });
+
+  it('keeps math with < and > in the title and escapes HTML outside it', () => {
+    const summary = render([
+      '<Derivation title="Caso <b>1</b>: $x > 0$ e $x < 1$">',
+      'T',
+      '</Derivation>',
+    ]).querySelector('summary');
+    expect(summary?.querySelectorAll('.katex')).toHaveLength(2);
+    expect(summary?.querySelector('b')).toBeNull();
+    expect(summary?.textContent).toContain('Caso <b>1</b>');
+  });
+
+  it('uses a default title and leaves tags inside code untouched', () => {
+    const doc = render(['<Derivation>', 'T', '</Derivation>', '', '```mdx', '<Derivation>', '```']);
+    expect(doc.querySelector('summary')?.textContent).toBe('Dedução');
+    expect(doc.querySelectorAll('details')).toHaveLength(1);
+    expect(doc.querySelector('pre code')?.textContent).toBe('<Derivation>');
+  });
+});

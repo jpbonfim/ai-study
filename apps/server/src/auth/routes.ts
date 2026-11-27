@@ -117,7 +117,8 @@ export function authRoutes(deps: AuthRouteDeps) {
     });
   });
 
-  app.all('/api/logout', (c) => {
+  // POST only: a GET would let any other site sign the user out with a link or an <img>.
+  app.post('/api/logout', (c) => {
     const user = c.get('user');
     const sessionId = c.get('sessionId');
     if (sessionId) {
@@ -126,7 +127,8 @@ export function authRoutes(deps: AuthRouteDeps) {
       deleteCookie(c, SESSION_COOKIE, { path: '/' });
     }
     if ((c.req.header('accept') || '').includes('application/json')) return c.json({ success: true });
-    return c.redirect('/login');
+    // 303: the browser follows a form POST with a GET to /login.
+    return c.redirect('/login', 303);
   });
 
   /** Who is signed in, plus the per-user settings the SPA needs. */

@@ -3,6 +3,7 @@ import type { Notebook, SessionInfo } from '@ai-study/server/api-types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { readItem, STORAGE_KEYS, writeItem } from '../../preferences/storage';
+import { shouldShowExampleSubject } from '../settings/reading-settings';
 import { ChapterFlow, type ChapterFlowHandle } from './ChapterFlow';
 import {
   buildChapterEntries,
@@ -47,7 +48,9 @@ export function NotebookPage({ session }: { session: SessionInfo }) {
   const [params] = useSearchParams();
   const notebook = useNotebook(slug, parseOwnerParam(params.get('owner')));
   if (notebook.isPending) return null;
-  if (notebook.error || !notebook.data) return <Navigate to="/?error=materia_nao_encontrada" replace />;
+  if (notebook.error || !notebook.data || (notebook.data.subject.isExample && !shouldShowExampleSubject())) {
+    return <Navigate to="/?error=materia_nao_encontrada" replace />;
+  }
   return <NotebookView key={`${slug}:${notebook.data.primaryOwnerId}`} session={session} notebook={notebook.data} />;
 }
 
@@ -188,6 +191,11 @@ function NotebookView({ session, notebook }: { session: SessionInfo; notebook: N
           <div className="space-y-3">
             <div className="sans-ui text-xs font-mono font-bold uppercase tracking-widest text-[var(--accent)]">
               {subject.institution} • {subject.code}
+              {subject.isExample && (
+                <span className="ml-2 px-2 py-0.5 rounded text-[10px] bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                  Exemplo (some ao adicionar uma matéria real)
+                </span>
+              )}
               {subject.isShared && (
                 <span className="ml-2 px-2 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                   De: {subject.ownerDisplayName || subject.ownerUsername}

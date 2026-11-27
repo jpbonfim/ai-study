@@ -3,6 +3,7 @@
  * Builds a self-contained release in release/<id>/, ready to be copied to the server:
  *
  *   server.mjs          bundled API server
+ *   example-subject/    built-in example subject shown while a library is empty
  *   web/                built SPA (served by Caddy, or by the server with WEB_DIST_DIR)
  *   package.json        the bundle's runtime externals, pinned to the versions in package-lock.json
  *   package-lock.json   so the server runs `npm ci` and gets exactly what was tested
@@ -36,6 +37,7 @@ run('npm', ['run', 'build']);
 fs.mkdirSync(out, { recursive: true });
 fs.copyFileSync(path.join(root, 'apps/server/dist/server.mjs'), path.join(out, 'server.mjs'));
 fs.copyFileSync(path.join(root, 'apps/server/dist/server.mjs.map'), path.join(out, 'server.mjs.map'));
+fs.cpSync(path.join(root, 'apps/server/dist/example-subject'), path.join(out, 'example-subject'), { recursive: true });
 fs.cpSync(path.join(root, 'apps/web/dist'), path.join(out, 'web'), { recursive: true });
 fs.copyFileSync(path.join(root, 'scripts/activate-release.sh'), path.join(out, 'activate.sh'));
 fs.chmodSync(path.join(out, 'activate.sh'), 0o755);

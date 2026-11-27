@@ -1,5 +1,6 @@
 import type { ChapterMeta, QuestionMeta } from '@ai-study/content';
 import type {
+  AccessibleSubjects,
   ArchiveManifest,
   Indexed,
   LogEntry,
@@ -9,7 +10,6 @@ import type {
   SessionInfo,
   StoredDocument,
   SubjectFileIndex,
-  SubjectView,
 } from '@ai-study/server/api-types';
 import { apiFetch } from './transport';
 
@@ -57,7 +57,7 @@ export const api = {
   recordPageView: (path: string) =>
     apiFetch('/api/activity/page-view', jsonInit('POST', { path })).catch(() => undefined),
 
-  subjects: () => request<{ own: SubjectView[]; shared: SubjectView[] }>('/api/subjects'),
+  subjects: () => request<AccessibleSubjects>('/api/subjects'),
   notebook: (slug: string, owner: number | null) =>
     request<Notebook>(`/api/subjects/${encodeURIComponent(slug)}${owner ? `?owner=${owner}` : ''}`),
   chapter: (owner: number, slug: string, id: string) =>

@@ -79,3 +79,6 @@ release/
 
 # Server setup configuration (VPS address and open ports); see scripts/setup-vps.conf.example
 scripts/setup-vps.conf
+
+# Production environment installed as the server .env; see scripts/production.env.example
+scripts/production.env

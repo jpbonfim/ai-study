@@ -54,6 +54,7 @@ to see `data/archives/1` instead.
 ```bash
 npm run check             # typecheck, lint, unit and integration tests
 npm run validate:archive  # check the frontmatter of every document in archive/
+npm run validate:docs     # lint documents as the app renders them (KaTeX, anchors, images); accepts paths
 npm run build             # apps/web/dist and apps/server/dist/server.mjs
 npm run test:e2e          # Playwright; setup in tests/parity/README.md
 ```
@@ -94,8 +95,9 @@ scripts/deploy.sh <user>@<server>
 This builds a release locally, uploads it to `/opt/study-site/releases/<id>/` and activates it.
 Activation backs up the database, points the `app` symlink at the new release, restarts the
 service and checks its health. If the new release doesn't come up, it rolls back. A new server is
-prepared from your machine with `scripts/setup-vps.sh <user>@<server>`, configured by the
-untracked `scripts/setup-vps.conf`. Configuration, retention and rollback are covered in [`docs/deploy.md`](docs/deploy.md).
+set up and deployed in one step with `scripts/bootstrap-vps.sh <user>@<server>`, configured by the
+untracked `scripts/setup-vps.conf` (server) and `scripts/production.env` (the production `.env`).
+`scripts/setup-vps.sh` runs only the server setup. Configuration, retention and rollback are covered in [`docs/deploy.md`](docs/deploy.md).
 
 ## License
 

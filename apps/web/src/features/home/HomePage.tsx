@@ -11,6 +11,7 @@ import { useSidebar } from '../../lib/use-sidebar';
 import { offlineServices } from '../../offline/offline-services';
 import { OfflineNotice } from '../offline/OfflineNotice';
 import { useOfflineEntries } from '../offline/use-offline';
+import { shouldShowExampleSubject } from '../settings/reading-settings';
 
 export function subjectHref(subject: SubjectView): string {
   return subject.isShared ? `/${subject.slug}?owner=${subject.ownerUserId}` : `/${subject.slug}`;
@@ -40,39 +41,35 @@ function orderByRecentAccess(subjects: SubjectView[]): SubjectView[] {
     .map((entry) => entry.subject);
 }
 
-function ContinueStudying() {
+function ContinueStudying({ subjects }: { subjects: SubjectView[] }) {
   const last = useMemo(readLastVisited, []);
-  let code = 'PTC3361 • Escola Politécnica da USP';
-  let title = 'Processamento Digital de Sinais';
-  let description = 'P1 • Amostragem, Nyquist, Aliasing, SLITs e Convolução';
-  let href = '/pds';
+  if (!last || (!last.slug && !last.lastUrl) || !subjects.some((s) => s.slug === last.slug)) {
+    return null;
+  }
+
+  const title = last.name;
+  const code = last.institution ? `${last.code} • ${last.institution}` : last.code;
+  const href = last.lastUrl || last.url || `/${last.slug}`;
   let buttonText = 'Continuar Caderno';
+  let description = last.lastSectionTitle
+    ? `Última seção: ${last.lastSectionTitle}`
+    : `${last.period || ''} — Caderno Integral`;
   let timeBadge = 'Caderno em andamento';
 
-  if (last && (last.slug || last.lastUrl)) {
-    title = last.name;
-    code = `${last.code} • ${last.institution || 'USP'}`;
-    href = last.lastUrl || last.url || `/${last.slug}`;
-    if (href.includes('/questoes/')) {
-      buttonText = 'Continuar Questão';
-      description = last.lastSectionTitle
-        ? `Última questão: ${last.lastSectionTitle}`
-        : `Questão Resolvida — ${last.name}`;
-    } else if (href.includes('#')) {
-      buttonText = 'Continuar Leitura';
-      description = last.lastSectionTitle
-        ? `Continuar em: ${last.lastSectionTitle}`
-        : `${last.period || ''} — Caderno Integral`;
-    } else {
-      buttonText = 'Continuar Caderno';
-      description = last.lastSectionTitle
-        ? `Última seção: ${last.lastSectionTitle}`
-        : `${last.period || ''} — Caderno Integral`;
-    }
-    if (last.visitedAt) {
-      const dt = new Date(last.visitedAt);
-      timeBadge = `Último acesso: ${dt.toLocaleDateString('pt-BR')} às ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-    }
+  if (href.includes('/questoes/')) {
+    buttonText = 'Continuar Questão';
+    description = last.lastSectionTitle
+      ? `Última questão: ${last.lastSectionTitle}`
+      : `Questão Resolvida — ${last.name}`;
+  } else if (href.includes('#')) {
+    buttonText = 'Continuar Leitura';
+    description = last.lastSectionTitle
+      ? `Continuar em: ${last.lastSectionTitle}`
+      : `${last.period || ''} — Caderno Integral`;
+  }
+  if (last.visitedAt) {
+    const dt = new Date(last.visitedAt);
+    timeBadge = `Último acesso: ${dt.toLocaleDateString('pt-BR')} às ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
   }
 
   return (
@@ -126,7 +123,9 @@ function SubjectNavItem({ subject, index }: { subject: SubjectView; index: numbe
     <>
       <div className="flex items-center justify-between text-xs mb-0.5">
         <span className="font-mono font-bold text-[var(--accent)]">{subject.code}</span>
-        {subject.isShared ? (
+        {subject.isExample ? (
+          <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-semibold">Exemplo</span>
+        ) : subject.isShared ? (
           <span
             className="text-[10px] font-mono text-[var(--accent)] font-semibold truncate max-w-[130px]"
             title={`Compartilhado por ${subject.ownerDisplayName || subject.ownerUsername}`}
@@ -181,6 +180,14 @@ function SubjectCard({ subject }: { subject: SubjectView }) {
           </span>
           <span className="text-[var(--text-muted)] shrink-0">•</span>
           <span className="text-[var(--text-secondary)] truncate text-[11px] sm:text-xs">{subject.institution}</span>
+          {subject.isExample && (
+            <>
+              <span className="text-[var(--text-muted)] shrink-0">•</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
+                Exemplo
+              </span>
+            </>
+          )}
           {subject.isShared && (
             <>
               <span className="text-[var(--text-muted)] shrink-0">•</span>
@@ -252,9 +259,20 @@ export function HomePage({ session }: { session: SessionInfo }) {
   const subjectsQuery = useQuery(subjectsQueryOptions());
   const [search, setSearch] = useState('');
 
-  const subjects = useMemo(
-    () => (subjectsQuery.data ? [...subjectsQuery.data.own, ...subjectsQuery.data.shared] : []),
-    [subjectsQuery.data],
+  const showExample = shouldShowExampleSubject();
+  const subjects = useMemo(() => {
+    const data = subjectsQuery.data;
+    if (!data) return [];
+    const real = [...data.own, ...data.shared];
+    if (real.length === 0 && showExample && data.example) return [data.example];
+    return real;
+  }, [subjectsQuery.data, showExample]);
+  const isShowingOnlyExample = Boolean(
+    subjectsQuery.data &&
+      subjectsQuery.data.own.length === 0 &&
+      subjectsQuery.data.shared.length === 0 &&
+      showExample &&
+      subjectsQuery.data.example,
   );
   const navSubjects = useMemo(() => orderByRecentAccess(subjects), [subjects]);
   const query = normalizeText(search);
@@ -364,9 +382,9 @@ export function HomePage({ session }: { session: SessionInfo }) {
 
               <div
                 id="sidebar-materias-empty"
-                className={`${visibleNav.length === 0 && subjects.length > 0 ? '' : 'hidden '}p-3 rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 text-xs text-[var(--text-muted)] text-center italic`}
+                className={`${(subjectsQuery.data && subjects.length === 0) || (visibleNav.length === 0 && subjects.length > 0) ? '' : 'hidden '}p-3 rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 text-xs text-[var(--text-muted)] text-center italic`}
               >
-                Nenhuma disciplina encontrada.
+                {subjects.length === 0 ? 'Nenhuma disciplina cadastrada.' : 'Nenhuma disciplina encontrada.'}
               </div>
 
               <nav className="space-y-1 sans-ui text-sm" id="sidebar-materias-nav">
@@ -444,17 +462,59 @@ export function HomePage({ session }: { session: SessionInfo }) {
               </p>
             </header>
 
-            <ContinueStudying />
+            <ContinueStudying subjects={subjects} />
 
             <section className="space-y-4">
               <div className="sans-ui text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
                 <span>Disciplinas Disponíveis</span>
               </div>
-              <div className="space-y-3.5">
-                {subjects.map((subject) => (
-                  <SubjectCard key={`${subject.ownerUserId}:${subject.slug}`} subject={subject} />
-                ))}
-              </div>
+              {isShowingOnlyExample && (
+                <div
+                  id="example-subject-notice"
+                  className="sans-ui p-4 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-[var(--text-secondary)] leading-relaxed space-y-1.5"
+                >
+                  <div className="font-bold text-amber-700 dark:text-amber-300">Matéria apenas de exemplo</div>
+                  <p>
+                    Sua biblioteca ainda não possui matérias reais. O caderno abaixo é uma demonstração genérica e{' '}
+                    <strong>desaparecerá automaticamente</strong> assim que você adicionar uma matéria em{' '}
+                    <Link to="/conta" className="underline font-semibold text-[var(--accent)]">
+                      Minha Conta
+                    </Link>
+                    . Se preferir, você pode ocultá-la em{' '}
+                    <Link to="/configuracoes" className="underline font-semibold text-[var(--accent)]">
+                      Configurações
+                    </Link>
+                    .
+                  </p>
+                </div>
+              )}
+              {subjectsQuery.data && subjects.length === 0 ? (
+                <div
+                  id="empty-library-notice"
+                  className="sans-ui p-6 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] text-sm text-[var(--text-secondary)] space-y-2"
+                >
+                  <div className="font-serif text-base font-bold text-[var(--text-primary)]">
+                    Sua biblioteca está vazia
+                  </div>
+                  <p className="text-xs leading-relaxed">
+                    Nenhuma matéria foi adicionada ainda. Envie o seu acervo em{' '}
+                    <Link to="/conta" className="underline font-semibold text-[var(--accent)]">
+                      Minha Conta
+                    </Link>{' '}
+                    ou ative a matéria de exemplo em{' '}
+                    <Link to="/configuracoes" className="underline font-semibold text-[var(--accent)]">
+                      Configurações
+                    </Link>
+                    .
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  {subjects.map((subject) => (
+                    <SubjectCard key={`${subject.ownerUserId}:${subject.slug}`} subject={subject} />
+                  ))}
+                </div>
+              )}
             </section>
 
             <footer className="pt-8 border-t border-[var(--border-subtle)] sans-ui text-xs text-[var(--text-muted)] flex flex-col sm:flex-row justify-between gap-4 text-center sm:text-left">

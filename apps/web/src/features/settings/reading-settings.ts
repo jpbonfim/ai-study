@@ -14,6 +14,7 @@ export interface ReadingSettings {
   codeSize: string;
   mathScriptScale: string;
   mathMinSize: string;
+  showExampleSubject: boolean;
 }
 
 export const FONTS: Record<string, { family: string; label: string }> = {
@@ -72,6 +73,7 @@ export const DEFAULT_SETTINGS: ReadingSettings = {
   codeSize: '13px',
   mathScriptScale: '0.64',
   mathMinSize: '10.5px',
+  showExampleSubject: true,
 };
 
 /** Accepts `18`, `18px` or `1.125rem` and returns pixels. */
@@ -80,6 +82,11 @@ export function normalizePx(value: string | null | undefined): string {
   const trimmed = String(value).trim();
   if (trimmed.endsWith('rem')) return `${Math.round(Number.parseFloat(trimmed) * 16)}px`;
   return trimmed.endsWith('px') ? trimmed : `${trimmed}px`;
+}
+
+/** Whether the built-in example subject should be shown while the user's library is empty. */
+export function shouldShowExampleSubject(): boolean {
+  return readItem(STORAGE_KEYS.showExampleSubject) !== 'false';
 }
 
 export function loadSavedSettings(): ReadingSettings {
@@ -96,6 +103,7 @@ export function loadSavedSettings(): ReadingSettings {
     codeSize: normalizePx(readItem(STORAGE_KEYS.codeSize) || d.codeSize),
     mathScriptScale: readItem(STORAGE_KEYS.mathScriptScale) || d.mathScriptScale,
     mathMinSize: normalizePx(readItem(STORAGE_KEYS.mathMinSize) || d.mathMinSize),
+    showExampleSubject: shouldShowExampleSubject(),
   };
 }
 
@@ -109,7 +117,8 @@ export function isDirty(draft: ReadingSettings, saved: ReadingSettings): boolean
     draft.codeFontKey !== saved.codeFontKey ||
     draft.codeSize !== saved.codeSize ||
     draft.mathScriptScale !== saved.mathScriptScale ||
-    draft.mathMinSize !== saved.mathMinSize
+    draft.mathMinSize !== saved.mathMinSize ||
+    draft.showExampleSubject !== saved.showExampleSubject
   );
 }
 
@@ -126,6 +135,7 @@ export function persistSettings(settings: ReadingSettings): void {
   writeItem(STORAGE_KEYS.codeSize, settings.codeSize);
   writeItem(STORAGE_KEYS.mathScriptScale, settings.mathScriptScale);
   writeItem(STORAGE_KEYS.mathMinSize, settings.mathMinSize);
+  writeItem(STORAGE_KEYS.showExampleSubject, settings.showExampleSubject ? 'true' : 'false');
 
   const root = document.documentElement;
   root.style.setProperty('--reader-font-family', settings.fontFamily);

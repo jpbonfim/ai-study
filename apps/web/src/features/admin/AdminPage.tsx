@@ -10,6 +10,8 @@ type Tab = 'users' | 'permissions' | 'logs';
 type Alert = { type: 'success' | 'error'; message: string } | null;
 
 const LOGS_PAGE_SIZE = 30;
+// Same rule as MIN_PASSWORD_LENGTH in the server's UserService, which has the final say.
+const MIN_PASSWORD_LENGTH = 12;
 
 const MODAL_INPUT =
   'w-full px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]';
@@ -787,8 +789,8 @@ export function AdminPage({ session }: { session: SessionInfo }) {
               type="password"
               name="password"
               required
-              minLength={6}
-              placeholder="mínimo 6 caracteres"
+              minLength={MIN_PASSWORD_LENGTH}
+              placeholder={`mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
               className={MODAL_INPUT}
             />
           </div>
@@ -877,8 +879,8 @@ export function AdminPage({ session }: { session: SessionInfo }) {
               id="new-password-input"
               name="newPassword"
               required
-              minLength={6}
-              placeholder="mínimo 6 caracteres"
+              minLength={MIN_PASSWORD_LENGTH}
+              placeholder={`mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
               className={MODAL_INPUT}
             />
           </div>

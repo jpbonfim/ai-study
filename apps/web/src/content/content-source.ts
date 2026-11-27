@@ -1,17 +1,12 @@
-import type { Notebook, SubjectView } from '@ai-study/server/api-types';
+import type { AccessibleSubjects, Notebook } from '@ai-study/server/api-types';
 import { api, type ChapterDocument, type MediaRef, mediaUrl, type QuestionDocument } from '../api/client';
-
-export interface SubjectListing {
-  own: SubjectView[];
-  shared: SubjectView[];
-}
 
 /**
  * Where study content is read from. The website always asks the server; the Android app reads
  * the subjects downloaded to the device first and falls back to the server for the others.
  */
 export interface ContentSource {
-  subjects(): Promise<SubjectListing>;
+  subjects(): Promise<AccessibleSubjects>;
   notebook(slug: string, owner: number | null): Promise<Notebook>;
   chapter(ownerId: number, materiaSlug: string, chapterId: string): Promise<ChapterDocument>;
   question(ownerId: number, materiaSlug: string, questionId: string): Promise<QuestionDocument>;

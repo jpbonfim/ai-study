@@ -1,6 +1,7 @@
+import type { AccessibleSubjects } from '@ai-study/server/api-types';
 import type { MediaRef } from '../api/client';
 import { NetworkError } from '../api/transport';
-import type { ContentSource, SubjectListing } from '../content/content-source';
+import type { ContentSource } from '../content/content-source';
 import type { OfflineLibrary } from './offline-library';
 
 /**
@@ -28,7 +29,9 @@ export function createOfflineFirstSource(options: {
         return {
           own: subjects.filter((s) => s.ownerUserId === userId),
           shared: subjects.filter((s) => s.ownerUserId !== userId),
-        } satisfies SubjectListing;
+          // The example subject is never downloaded, and it is only offered with an empty library.
+          example: null,
+        } satisfies AccessibleSubjects;
       }
     },
 

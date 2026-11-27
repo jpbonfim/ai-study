@@ -464,6 +464,14 @@ export function StudyLayout({
                       >
                         {subject.name}
                       </Link>
+                      {subject.isExample && (
+                        <span
+                          className="sans-ui align-middle ml-1.5 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20"
+                          title="Matéria apenas de demonstração — desaparece ao adicionar uma matéria real"
+                        >
+                          Exemplo
+                        </span>
+                      )}
                       {showOwnerBadge && (
                         <span
                           className="sans-ui align-middle ml-1.5 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20"

@@ -323,6 +323,8 @@ export function buildOfflineHtml(materiaName: string, db: OfflineDatabase, image
         .theory { border-left: 4px solid #9b59b6; }
         .resolution summary { color: #2ecc71; }
         .resolution { border-left: 4px solid #2ecc71; }
+        .derivation summary { color: var(--text-secondary); }
+        .derivation { border-left: 3px solid var(--border-strong); }
 
         .options {
             list-style: none;
@@ -832,6 +834,12 @@ export function buildOfflineHtml(materiaName: string, db: OfflineDatabase, image
             text = text.replace(/<\\/Theory>/g, '</div></details>');
             text = text.replace(/<Resolution>/g, '<details class="resolution"><summary>[ ¶ ] Resolução Passo a Passo</summary><div>');
             text = text.replace(/<\\/Resolution>/g, '</div></details>');
+            text = text.replace(/^[ \\t]*<Derivation\\b((?:[^>"']|"[^"]*"|'[^']*')*)>[ \\t]*$/gm, function(match, attrs) {
+                var titleMatch = attrs.match(/\\btitle=(["'])([\\s\\S]*?)\\1/);
+                var title = titleMatch && titleMatch[2].trim() ? titleMatch[2].trim() : 'Dedução';
+                return '\\n<details class="derivation"><summary>' + title + '</summary><div>\\n\\n';
+            });
+            text = text.replace(/^[ \\t]*<\\/Derivation>[ \\t]*$/gm, '\\n\\n</div></details>\\n');
             
             // Replace image paths in markdown syntax with base64 if exists
             text = text.replace(/!\\[([^\\]]*)\\]\\(([^)]+)\\)/g, (match, alt, path) => {

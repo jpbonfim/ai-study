@@ -1,0 +1,41 @@
+---
+materia: "exemplo"
+tags:
+  - "exemplo"
+id: "exemplo-q2"
+title: "Média e Variância de um Conjunto de Notas"
+exam: "Exemplo"
+year: 2026
+topic: "Fórmulas e código"
+topicSlug: "formulas-e-codigo"
+difficulty: "Fácil"
+type: "discursiva"
+statement: "Esta é uma questão de exemplo. Um aluno tirou as notas $6$, $8$ e $10$ em três avaliações. Calcule a média aritmética $\\bar{x}$ e a variância populacional $\\sigma^2$ dessas notas."
+expectedAnswer: "Média 8 e variância 8/3 ≈ 2,67."
+---
+
+<Theory>
+
+### Fundamentação Teórica Necessária
+
+Para $n$ valores $x_1, \dots, x_n$, a média aritmética e a variância populacional são:
+
+$$ \bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i \qquad \sigma^2 = \frac{1}{n}\sum_{i=1}^{n} \left(x_i - \bar{x}\right)^2 $$
+
+</Theory>
+
+<Resolution>
+
+### Resolução
+
+**Média:**
+
+$$ \bar{x} = \frac{6 + 8 + 10}{3} = \frac{24}{3} = 8 $$
+
+**Variância:** os desvios em relação à média são $-2$, $0$ e $+2$, logo
+
+$$ \sigma^2 = \frac{(-2)^2 + 0^2 + 2^2}{3} = \frac{8}{3} \approx 2{,}67 $$
+
+**Resposta:** $\bar{x} = 8$ e $\sigma^2 = \frac{8}{3} \approx 2{,}67$.
+
+</Resolution>

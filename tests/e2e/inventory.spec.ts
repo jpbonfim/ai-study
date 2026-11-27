@@ -230,7 +230,7 @@ test.describe('signed in as admin', () => {
     await page.fill('#form-create-user input[name="displayName"]', 'X');
     await page.fill('#form-create-user input[name="password"]', '123');
     await page.locator('#form-create-user button[type="submit"]').click();
-    // The form's own rules stop it before the server (password needs 6 characters).
+    // The form's own rules stop it before the server (password needs 12 characters).
     expect(
       await page
         .locator('#form-create-user input[name="password"]')

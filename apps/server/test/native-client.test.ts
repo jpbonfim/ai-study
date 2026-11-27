@@ -31,7 +31,7 @@ describe('token login', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('set-cookie')).toBeNull();
     const body = (await res.json()) as { token: string; expiresAt: string; user: { username: string } };
-    expect(body.token).toMatch(/^[0-9a-f-]{36}$/);
+    expect(body.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(new Date(body.expiresAt).getTime()).toBeGreaterThan(Date.now());
     expect(body.user.username).toBe(ADMIN.username);
 
@@ -133,10 +133,10 @@ describe('subject file index', () => {
     const created = await server.request('/admin/api/users', {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'colega', displayName: 'Colega', password: 'secret1', role: 'normal' }),
+      body: JSON.stringify({ username: 'colega', displayName: 'Colega', password: 'colega-password', role: 'normal' }),
     });
     expect(created.status).toBe(201);
-    const colleagueToken = ((await (await tokenLogin('colega', 'secret1')).json()) as { token: string }).token;
+    const colleagueToken = ((await (await tokenLogin('colega', 'colega-password')).json()) as { token: string }).token;
 
     const anonymous = await server.request('/api/documents/1/pds/files');
     expect(anonymous.status).toBe(401);

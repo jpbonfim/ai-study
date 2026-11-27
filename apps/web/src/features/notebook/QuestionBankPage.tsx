@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { renderStatementPreviews } from '../../render/render-client';
+import { shouldShowExampleSubject } from '../settings/reading-settings';
 import {
   buildChapterEntries,
   buildQuestionEntries,
@@ -110,7 +111,9 @@ export function QuestionBankPage({ session }: { session: SessionInfo }) {
   const [params] = useSearchParams();
   const notebook = useNotebook(slug, parseOwnerParam(params.get('owner')));
   if (notebook.isPending) return null;
-  if (notebook.error || !notebook.data) return <Navigate to="/?error=materia_nao_encontrada" replace />;
+  if (notebook.error || !notebook.data || (notebook.data.subject.isExample && !shouldShowExampleSubject())) {
+    return <Navigate to="/?error=materia_nao_encontrada" replace />;
+  }
   return (
     <QuestionBankView key={`${slug}:${notebook.data.primaryOwnerId}`} session={session} notebook={notebook.data} />
   );

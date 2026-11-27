@@ -27,6 +27,7 @@ export interface Services {
   config: AppConfig;
   users: UserService;
   sessions: SessionStore;
+  rateLimiter: LoginRateLimiter;
   activity: ActivityLog;
 }
 
@@ -38,10 +39,10 @@ export function createApp(config: AppConfig, db: AppDatabase): { app: Hono<AppEn
   const store = new ArchiveStore(config.dataDir, config.localArchive);
   const users = new UserService(userRepository, sessions, store);
   const activity = new ActivityLog(db);
-  const rateLimiter = new LoginRateLimiter(config.loginRateLimit.maxAttempts, config.loginRateLimit.windowMs);
+  const rateLimiter = new LoginRateLimiter(db, config.loginRateLimit.maxAttempts, config.loginRateLimit.windowMs);
   const access = new SubjectAccessPolicy(permissions);
   const documents = new DocumentIndex();
-  const catalog = new SubjectCatalog(store, documents, permissions, access);
+  const catalog = new SubjectCatalog(store, documents, permissions, access, config.exampleSubjectDir);
   const transfer = new ArchiveTransfer(store);
 
   const app = new Hono<AppEnv>();
@@ -62,7 +63,7 @@ export function createApp(config: AppConfig, db: AppDatabase): { app: Hono<AppEn
 
   if (config.webDistDir) mountSpa(app, config.webDistDir);
 
-  return { app, services: { config, users, sessions, activity } };
+  return { app, services: { config, users, sessions, rateLimiter, activity } };
 }
 
 /** Serves the built SPA; unknown paths fall back to index.html (client-side routing). */

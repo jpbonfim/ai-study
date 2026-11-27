@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 const intFromEnv = (fallback: number) =>
@@ -48,6 +49,8 @@ export interface AppConfig {
   databasePath: string;
   webDistDir: string | null;
   localArchive: { dir: string; userId: number } | null;
+  /** Directory of the built-in example subject, or null when it is not available. */
+  exampleSubjectDir: string | null;
   initialAdmin: { username: string; password: string; displayName: string };
   sessionMaxAgeMs: number;
   loginRateLimit: { maxAttempts: number; windowMs: number };
@@ -56,6 +59,12 @@ export interface AppConfig {
   clientCache: { ttlMinutes: number; maxEntries: number };
   corsAllowedOrigins: string[];
 }
+
+/**
+ * The example subject ships next to the server code: `src/example-subject` in development, copied
+ * to `dist/example-subject` by the build and to the release root next to `server.mjs`.
+ */
+const BUNDLED_EXAMPLE_SUBJECT_DIR = fileURLToPath(new URL('./example-subject', import.meta.url));
 
 /** Loads `<root>/.env` into process.env (without overriding variables already set). */
 export function loadEnvFile(envPath: string): void {
@@ -67,6 +76,10 @@ function localArchiveEnabled(flag: string | undefined, nodeEnv: string | undefin
   if (flag === 'true' || flag === '1') return true;
   if (flag === 'false' || flag === '0') return false;
   return nodeEnv !== 'production' && fs.existsSync(dir) && fs.statSync(dir).isDirectory();
+}
+
+function existingDir(dir: string): string | null {
+  return fs.existsSync(dir) && fs.statSync(dir).isDirectory() ? dir : null;
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): AppConfig {
@@ -84,6 +97,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
     localArchive: localArchiveEnabled(parsed.ENABLE_LOCAL_ARCHIVE, env.NODE_ENV, resolve(parsed.LOCAL_ARCHIVE_DIR))
       ? { dir: resolve(parsed.LOCAL_ARCHIVE_DIR), userId: parsed.LOCAL_ARCHIVE_USER_ID }
       : null,
+    exampleSubjectDir: existingDir(BUNDLED_EXAMPLE_SUBJECT_DIR),
     initialAdmin: {
       username: parsed.ADMIN_USERNAME.trim(),
       password: parsed.ADMIN_PASSWORD,

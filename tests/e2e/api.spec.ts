@@ -103,8 +103,8 @@ test('logout in JSON and redirect forms (Y6)', async ({ baseURL }) => {
   expect((await ctx.get('/api/sync/status')).status()).toBe(401);
 
   await sessionToken(ctx);
-  const redirect = await ctx.get('/api/logout', { maxRedirects: 0 });
-  expect(redirect.status()).toBe(302);
+  const redirect = await ctx.post('/api/logout', { maxRedirects: 0 });
+  expect(redirect.status()).toBe(303);
   expect(redirect.headers().location).toBe('/login');
   expect((await ctx.get('/api/sync/status')).status()).toBe(401);
   await ctx.dispose();

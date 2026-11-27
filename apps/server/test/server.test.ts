@@ -13,6 +13,8 @@ import {
   writeArchive,
 } from './helpers';
 
+const USER_PASSWORD = 'senha-do-aluno';
+
 let server: TestServer;
 let adminCookie: string;
 
@@ -31,7 +33,7 @@ const json = (cookie: string, body: unknown, method = 'POST'): RequestInit => ({
 async function createUser(username: string, role = 'normal') {
   const res = await server.request(
     '/admin/api/users',
-    json(adminCookie, { username, displayName: username.toUpperCase(), password: 'secret1', role }),
+    json(adminCookie, { username, displayName: username.toUpperCase(), password: USER_PASSWORD, role }),
   );
   expect(res.status).toBe(201);
   return ((await res.json()) as { user: { id: number } }).user.id;
@@ -100,13 +102,22 @@ describe('authentication', () => {
   });
 
   it('logs out (JSON and redirect forms)', async () => {
-    const res = await server.request('/api/logout', { headers: { cookie: adminCookie, accept: 'application/json' } });
+    const res = await server.request('/api/logout', {
+      method: 'POST',
+      headers: { cookie: adminCookie, accept: 'application/json' },
+    });
     expect(await res.json()).toEqual({ success: true });
     expect((await server.request('/api/session', { headers: { cookie: adminCookie } })).status).toBe(401);
     const other = await login(server, ADMIN.username, ADMIN.password);
-    const redirect = await server.request('/api/logout', { headers: { cookie: other } });
-    expect(redirect.status).toBe(302);
+    const redirect = await server.request('/api/logout', { method: 'POST', headers: { cookie: other } });
+    expect(redirect.status).toBe(303);
     expect(redirect.headers.get('location')).toBe('/login');
+  });
+
+  it('does not log out on GET (a link on another site cannot end the session)', async () => {
+    const res = await server.request('/api/logout', { headers: { cookie: adminCookie } });
+    expect(res.status).toBe(404);
+    expect((await server.request('/api/session', { headers: { cookie: adminCookie } })).status).toBe(200);
   });
 
   it('records login activity', () => {
@@ -129,30 +140,35 @@ describe('authentication', () => {
 describe('admin', () => {
   it('forbids admin API for normal users', async () => {
     await createUser('aluno');
-    const cookie = await login(server, 'aluno', 'secret1');
+    const cookie = await login(server, 'aluno', USER_PASSWORD);
     expect((await server.request('/admin/api/users', { headers: { cookie } })).status).toBe(403);
   });
 
   it('validates new users with the same messages', async () => {
     const res = await server.request(
       '/admin/api/users',
-      json(adminCookie, { username: 'ab', displayName: 'x', password: '123456' }),
+      json(adminCookie, { username: 'ab', displayName: 'x', password: USER_PASSWORD }),
     );
     expect(await res.json()).toEqual({ error: 'Nome de usuário deve ter pelo menos 3 caracteres.' });
+    const short = await server.request(
+      '/admin/api/users',
+      json(adminCookie, { username: 'aluno', displayName: 'x', password: 'onze-chars!' }),
+    );
+    expect(await short.json()).toEqual({ error: 'A senha deve ter pelo menos 12 caracteres.' });
     await createUser('aluno');
     const dup = await server.request(
       '/admin/api/users',
-      json(adminCookie, { username: 'ALUNO', displayName: 'x', password: '123456' }),
+      json(adminCookie, { username: 'ALUNO', displayName: 'x', password: USER_PASSWORD }),
     );
     expect(((await dup.json()) as { error: string }).error).toBe('O usuário "aluno" já está cadastrado.');
   });
 
   it('changes passwords and invalidates sessions', async () => {
     const id = await createUser('aluno');
-    const cookie = await login(server, 'aluno', 'secret1');
-    await server.request('/admin/api/users', json(adminCookie, { id, newPassword: 'novasenha' }, 'PUT'));
+    const cookie = await login(server, 'aluno', USER_PASSWORD);
+    await server.request('/admin/api/users', json(adminCookie, { id, newPassword: 'nova-senha-do-aluno' }, 'PUT'));
     expect((await server.request('/api/session', { headers: { cookie } })).status).toBe(401);
-    await login(server, 'aluno', 'novasenha');
+    await login(server, 'aluno', 'nova-senha-do-aluno');
   });
 
   it('edits users and refuses deleting oneself', async () => {
@@ -190,7 +206,7 @@ describe('subjects and sharing', () => {
   beforeEach(async () => {
     writeArchive(server.dataDir, 1, SUBJECT_FILES);
     colleagueId = await createUser('colega');
-    colleagueCookie = await login(server, 'colega', 'secret1');
+    colleagueCookie = await login(server, 'colega', USER_PASSWORD);
     writeArchive(server.dataDir, colleagueId, {
       'pds-b/materia.json': JSON.stringify({ slug: 'pds-b', name: 'PDS B', code: 'ptc3214' }),
       'pds-b/resumos/c.mdx': '---\ntitle: C\nchapter: 1\ntags: [p2]\n---\nC',
@@ -200,10 +216,50 @@ describe('subjects and sharing', () => {
   it('lists own subjects with derived counters', async () => {
     const data = (await (await server.request('/api/subjects', { headers: { cookie: adminCookie } })).json()) as {
       own: { slug: string; chaptersCount: number; questionsCount: number; status: string }[];
+      example: unknown;
     };
     expect(data.own).toEqual([
       expect.objectContaining({ slug: 'pds', chaptersCount: 2, questionsCount: 1, status: 'active' }),
     ]);
+    expect(data.example).toBeNull();
+  });
+
+  it('serves the example subject only while the user library is empty', async () => {
+    const emptyUserId = await createUser('vazio');
+    const emptyCookie = await login(server, 'vazio', USER_PASSWORD);
+
+    const listRes = await server.request('/api/subjects', { headers: { cookie: emptyCookie } });
+    const listData = (await listRes.json()) as {
+      own: unknown[];
+      shared: unknown[];
+      example: { slug: string; isExample: boolean; chaptersCount: number; questionsCount: number } | null;
+    };
+    expect(listData.own).toEqual([]);
+    expect(listData.shared).toEqual([]);
+    expect(listData.example).toEqual(
+      expect.objectContaining({ slug: 'exemplo', isExample: true, chaptersCount: 2, questionsCount: 2 }),
+    );
+
+    const nbRes = await server.request('/api/subjects/exemplo', { headers: { cookie: emptyCookie } });
+    expect(nbRes.status).toBe(200);
+    const nb = (await nbRes.json()) as { subject: { isExample: boolean }; chapters: { id: string }[] };
+    expect(nb.subject.isExample).toBe(true);
+    expect(nb.chapters.length).toBe(2);
+
+    const docRes = await server.request(`/api/documents/${emptyUserId}/exemplo/chapters/${nb.chapters[0]?.id}`, {
+      headers: { cookie: emptyCookie },
+    });
+    expect(docRes.status).toBe(200);
+
+    // Adding a real subject hides the example subject.
+    writeArchive(server.dataDir, emptyUserId, {
+      'alg/materia.json': JSON.stringify({ slug: 'alg', name: 'Álgebra', code: 'MAT1' }),
+    });
+    const afterList = (await (await server.request('/api/subjects', { headers: { cookie: emptyCookie } })).json()) as {
+      example: unknown;
+    };
+    expect(afterList.example).toBeNull();
+    expect((await server.request('/api/subjects/exemplo', { headers: { cookie: emptyCookie } })).status).toBe(404);
   });
 
   it("shares subjects and exposes other users' sources with the same code", async () => {
@@ -319,9 +375,9 @@ describe('upload and download', () => {
   it('enforces the per-role upload limit', async () => {
     await server.request(
       '/admin/api/users',
-      json(adminCookie, { username: 'aluno', displayName: 'A', password: 'secret1' }),
+      json(adminCookie, { username: 'aluno', displayName: 'A', password: USER_PASSWORD }),
     );
-    const cookie = await login(server, 'aluno', 'secret1');
+    const cookie = await login(server, 'aluno', USER_PASSWORD);
     const raw = Buffer.alloc(2 * 1024 * 1024, 1);
     const tooBig = await server.request('/api/upload', {
       method: 'POST',

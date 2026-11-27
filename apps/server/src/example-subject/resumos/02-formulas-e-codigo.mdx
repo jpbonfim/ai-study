@@ -1,0 +1,45 @@
+---
+materia: "exemplo"
+tags:
+  - "exemplo"
+title: "Capítulo 2: Fórmulas, Tabelas e Código"
+topic: "Fórmulas e código"
+chapter: 2
+order: 2
+description: "Uma amostra dos recursos de formatação: fórmulas matemáticas, destaques e blocos de código."
+relatedQuestions:
+  - "exemplo-q2"
+sections:
+  - id: "exemplo-formulas"
+    title: "2.1 Fórmulas matemáticas"
+  - id: "exemplo-codigo"
+    title: "2.2 Blocos de código"
+---
+
+<div id="exemplo-formulas"></div>
+
+## 2.1 Fórmulas matemáticas
+
+As fórmulas são escritas em LaTeX e renderizadas com KaTeX. Fórmulas curtas ficam no meio do texto, como a média aritmética $\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i$, e as maiores ganham destaque próprio:
+
+$$ \sigma^2 = \frac{1}{n} \sum_{i=1}^{n} \left( x_i - \bar{x} \right)^2 $$
+
+> [!TIP] Dica de estudo
+> Ao revisar, tente refazer as deduções antes de ler a resolução: o caderno mostra cada passo para você conferir o seu raciocínio.
+
+<div id="exemplo-codigo"></div>
+
+## 2.2 Blocos de código
+
+Trechos de código aparecem com realce de sintaxe. O tema e a fonte dos blocos podem ser ajustados em **Configurações**.
+
+```python
+def media(valores: list[float]) -> float:
+    """Calcula a média aritmética de uma lista de valores."""
+    return sum(valores) / len(valores)
+
+
+print(media([7.5, 8.0, 9.5]))  # 8.333...
+```
+
+<QuestionCard id="exemplo-q2" />
