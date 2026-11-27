@@ -12,7 +12,7 @@ npm run dev               # API em :3000, app web em http://localhost:5173
 npm run validate:archive  # valida o frontmatter de todos os documentos em archive/ (após gerar conteúdo)
 npm run check             # typecheck, lint e testes unitários/de integração
 npm run build             # build de produção (apps/web/dist + apps/server/dist/server.mjs)
-npm run build:android     # build do app Android (apps/web/dist-native + cap sync); exige VITE_API_BASE_URL
+npm run build:android     # build do app Android (apps/web/dist-native + cap sync)
 ```
 
 O deploy gera uma release localmente e a ativa na VPS (`scripts/deploy.sh`); veja `docs/deploy.md`.

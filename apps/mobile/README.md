@@ -3,11 +3,19 @@
 O app é a mesma interface de `apps/web`, compilada com `vite build --mode native` e empacotada pelo
 [Capacitor](https://capacitorjs.com) num projeto Android (`android/`). Em relação ao site, ele:
 
-- fala com o servidor configurado no build (`VITE_API_BASE_URL`) usando um token
-  (`POST /api/auth/token`) guardado no aparelho, em vez do cookie;
-- baixa matérias inteiras (resumos, questões e figuras) para ler sem internet (página
-  `/offline`, botão de download no menu lateral da matéria) e as atualiza sozinho quando abre
-  conectado (cópias com mais de 12 h);
+- é self-hosted: no primeiro acesso pede o **endereço do servidor**, o usuário e a senha, e guarda
+  o servidor e um token (`POST /api/auth/token`) no aparelho, em vez do cookie. O mesmo APK
+  serve para qualquer servidor;
+- troca de conta ou de servidor saindo da sessão (*Minha Conta → Sair / Trocar conta ou
+  servidor*): o login volta com o último servidor preenchido e atalhos para as contas já usadas;
+- baixa matérias inteiras (resumos, questões, figuras e os arquivos originais do archive) para ler
+  sem internet (página `/offline`, botão de download no menu lateral da matéria) e as atualiza
+  sozinho quando abre conectado (cópias com mais de 12 h). As cópias são separadas por perfil
+  (servidor + usuário) e continuam no aparelho ao trocar de conta;
+- envia para a conta logada qualquer cópia do aparelho que não seja dela (baixada por outra
+  conta ou servidor, ou compartilhada com você), com o mesmo protocolo do
+  `scripts/sync_archive.py`: compara hashes, envia só o que mudou e apaga o que a cópia não tem,
+  deixando a matéria no servidor igual à cópia (página `/offline`, seção *Enviar para esta conta*);
 - abre offline com a última sessão confirmada, mostrando só as matérias baixadas;
 - desenha atrás das barras do sistema (edge-to-edge), com o botão/gesto voltar fechando o menu
   antes de navegar.
@@ -19,9 +27,9 @@ O app é a mesma interface de `apps/web`, compilada com `vite build --mode nativ
 | Configuração do Capacitor | `capacitor.config.ts` |
 | Projeto Android | `android/` (gerado por `cap add android`; `MainActivity.java` liga o edge-to-edge) |
 | Serviços nativos da interface | `apps/web/src/platform/native/` (token, armazenamento, barras do sistema) |
-| Cópias offline (independente de plataforma, com testes) | `apps/web/src/offline/`, `apps/web/test/offline-library.test.ts` |
+| Cópias offline e envio (independente de plataforma, com testes) | `apps/web/src/offline/`, `apps/web/test/` |
 | Telas | `apps/web/src/features/offline/` |
-| API usada só pelo app | `POST /api/auth/token`, `GET /api/documents/:owner/:slug/media`, CORS (`CORS_ALLOWED_ORIGINS`) |
+| API usada pelo app | `POST /api/auth/token`, `GET /api/documents/:owner/:slug/files`, `/api/sync/status` e `/api/sync/push`, CORS (`CORS_ALLOWED_ORIGINS`) |
 
 Os pacotes `@capacitor/*` aparecem em `apps/web/package.json` (o JavaScript importa as APIs) e em
 `apps/mobile/package.json` (o `cap sync` registra os plugins nativos a partir daqui), sempre com a
@@ -48,16 +56,14 @@ instale nos dois workspaces.
 
 ## Servidor
 
-O app só funciona com um servidor que tenha as rotas novas (faça o deploy desta branch antes) e
+O app funciona com qualquer servidor que tenha as rotas novas (faça o deploy desta branch antes) e
 que aceite a origem do app no CORS: `CORS_ALLOWED_ORIGINS` no `.env` do servidor precisa conter
-`https://localhost` (é o padrão quando a variável não existe).
+`https://localhost` (é o padrão quando a variável não existe). O endereço é digitado no app, no
+primeiro login; nada do servidor vai no build.
 
 ## Gerar e instalar
 
 ```bash
-# Servidor que o app vai usar (arquivo fora do git):
-echo 'VITE_API_BASE_URL=https://seu-dominio.com.br' > apps/web/.env.native.local
-
 npm run build:android                          # build web (modo native) + cap sync
 npm run run:android --workspace @ai-study/mobile   # instala e abre no celular/emulador conectado
 # ou abra no Android Studio e use o botão Run:
@@ -73,23 +79,27 @@ clique em *inspect* na WebView do app (console, rede, DOM, armazenamento).
 ## Desenvolver contra o servidor local
 
 O app é servido em `https://localhost` dentro do aparelho, então `localhost` não aponta para o seu
-computador. Use o IP da máquina na rede (ou `10.0.2.2` no emulador) e libere HTTP sem TLS só nesse
-build:
+computador. No login, use o IP da máquina na rede (ex.: `http://192.168.0.10:3000`, ou
+`http://10.0.2.2:3000` no emulador). Servidores `http://` (sem TLS) só funcionam num build que
+libera esse tráfego:
 
 ```bash
 npm run dev                                    # API em 0.0.0.0:3000 (HOST padrão)
-VITE_API_BASE_URL=http://192.168.0.10:3000 CAP_ALLOW_CLEARTEXT=true npm run build:android
+CAP_ALLOW_CLEARTEXT=true npm run build:android
 npm run run:android --workspace @ai-study/mobile
 ```
 
-Antes de gerar um APK para uso real, rode o build de novo **sem** `CAP_ALLOW_CLEARTEXT`.
+Um APK gerado com `CAP_ALLOW_CLEARTEXT=true` aceita servidores sem HTTPS, e o token e o conteúdo
+trafegam sem criptografia. Para uso real, prefira servidores `https://` e um build sem essa
+variável.
 
 Para iterar mais rápido, o bundle nativo também roda no navegador do computador (os plugins do
-Capacitor têm implementação web: token em `localStorage`, arquivos offline em IndexedDB):
+Capacitor têm implementação web: token em `localStorage`, arquivos offline em IndexedDB). No login,
+use `http://127.0.0.1:3000` como servidor:
 
 ```bash
 CORS_ALLOWED_ORIGINS=http://localhost:5180 npm run dev --workspace @ai-study/server
-cd apps/web && VITE_API_BASE_URL=http://127.0.0.1:3000 WEB_PORT=5180 npx vite --mode native
+cd apps/web && WEB_PORT=5180 npx vite --mode native
 ```
 
 ## APK de release (assinado)
@@ -133,6 +143,10 @@ cd apps/mobile && npx @capacitor/assets generate --android
 - Não há checagem de compatibilidade de versão entre app e servidor: mantenha o servidor
   atualizado antes de distribuir um APK novo.
 - O token fica nas preferências do app (área privada, sem backup do Android), sem criptografia
-  adicional.
+  adicional. Sair da sessão apaga o token; trocar de conta exige a senha de novo.
+- Sem uma conta conectada, as cópias de outros perfis não abrem para leitura: entre na conta
+  correspondente (precisa de rede) ou envie a cópia para a conta atual.
+- O envio usa o limite de upload do sync no servidor (`MAX_UPLOAD_MB_ADMIN`, 100 MB por padrão)
+  e monta o ZIP na memória do aparelho.
 - Ainda não foi compilado nem testado em aparelho: o código nativo (`MainActivity`, Gradle) só
   foi gerado e revisado, e a interface foi testada com o bundle nativo no navegador.
