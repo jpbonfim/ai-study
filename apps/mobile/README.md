@@ -41,8 +41,10 @@ instale nos dois workspaces.
 1. **Node.js 24** e `npm install` na raiz do repositório.
 2. **JDK 21** (`java -version`). No Ubuntu: `sudo apt install openjdk-21-jdk`.
 3. **Android Studio** (`sudo snap install android-studio --classic` no Ubuntu). Na primeira
-   execução, em *SDK Manager*, instale: *Android SDK Platform 36*, *Android SDK Build-Tools*,
-   *Android SDK Platform-Tools* e *Android SDK Command-line Tools*.
+   execução, em *SDK Manager*, instale: *Android SDK Platform 37*, *Android SDK Build-Tools 36.0.0*,
+   *Android SDK Platform-Tools* e *Android SDK Command-line Tools*. As versões do SDK usadas no
+   build (`compileSdkVersion`, `targetSdkVersion` e `buildToolsVersion`) ficam em
+   `android/variables.gradle`.
 4. Variáveis de ambiente (ex.: `~/.zshrc`):
    ```bash
    export ANDROID_HOME="$HOME/Android/Sdk"
