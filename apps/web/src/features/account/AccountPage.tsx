@@ -49,6 +49,8 @@ export function AccountPage({ session }: { session: SessionInfo }) {
     'min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors duration-200 py-10 px-4 sm:px-8',
   );
   const { user, uploadLimitMb } = session;
+  // Android app: the self-hosted server this session belongs to (signing out is how to switch).
+  const connectedServer = authClient().serverChoice?.currentServer() ?? null;
   const subjects = useQuery(subjectsQueryOptions()).data?.own ?? [];
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [downloadSlug, setDownloadSlug] = useState('');
@@ -166,7 +168,7 @@ export function AccountPage({ session }: { session: SessionInfo }) {
               }}
               className="sans-ui px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors"
             >
-              Sair da Sessão
+              {connectedServer ? 'Sair / Trocar conta ou servidor' : 'Sair da Sessão'}
             </a>
           </div>
         </div>
@@ -175,6 +177,11 @@ export function AccountPage({ session }: { session: SessionInfo }) {
           <span>
             Disciplinas cadastradas no seu archive: <strong>{subjects.length}</strong>
           </span>
+          {connectedServer && (
+            <span className="font-mono text-[11px] text-[var(--text-muted)] truncate">
+              Servidor: {new URL(connectedServer).host}
+            </span>
+          )}
           <span className="font-mono text-[11px] text-[var(--text-muted)]">Limite de upload: {uploadLimitMb} MB</span>
         </div>
       </section>

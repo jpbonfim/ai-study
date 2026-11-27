@@ -1,5 +1,6 @@
 import type { ChapterMeta, QuestionMeta } from '@ai-study/content';
 import type {
+  ArchiveManifest,
   Indexed,
   LogEntry,
   Notebook,
@@ -7,7 +8,7 @@ import type {
   PublicUser,
   SessionInfo,
   StoredDocument,
-  SubjectMediaIndex,
+  SubjectFileIndex,
   SubjectView,
 } from '@ai-study/server/api-types';
 import { apiFetch } from './transport';
@@ -52,9 +53,6 @@ export interface AdminUser extends PublicUser {
 export const api = {
   session: () => request<SessionInfo>('/api/session'),
   login: (username: string, password: string) => apiFetch('/api/login', jsonInit('POST', { username, password })),
-  /** Login of native clients: the answer carries a bearer token (`TokenLogin`). */
-  tokenLogin: (username: string, password: string) =>
-    apiFetch('/api/auth/token', jsonInit('POST', { username, password })),
   logout: () => apiFetch('/api/logout', { method: 'POST', headers: { Accept: 'application/json' } }),
   recordPageView: (path: string) =>
     apiFetch('/api/activity/page-view', jsonInit('POST', { path })).catch(() => undefined),
@@ -69,9 +67,18 @@ export const api = {
       `/api/documents/${owner}/${encodeURIComponent(slug)}/questions/${encodeURIComponent(id)}`,
     ),
 
-  /** Every figure of a subject with its version (offline copies). */
-  subjectMedia: (owner: number, slug: string) =>
-    request<SubjectMediaIndex>(`/api/documents/${owner}/${encodeURIComponent(slug)}/media`),
+  /** Every archive file of a subject with its version (offline copies). */
+  subjectFiles: (owner: number, slug: string) =>
+    request<SubjectFileIndex>(`/api/documents/${owner}/${encodeURIComponent(slug)}/files`),
+
+  /** Sync protocol of the signed-in account (as used by scripts/sync_archive.py). */
+  syncStatus: async () => (await request<{ manifest: ArchiveManifest }>('/api/sync/status')).manifest,
+  syncPush: (bundle: Blob | null, deletions: string[]) => {
+    const form = new FormData();
+    if (bundle) form.set('bundle', bundle, 'bundle.zip');
+    form.set('deletions', JSON.stringify(deletions));
+    return request<{ updatedCount: number; deletedCount: number }>('/api/sync/push', { method: 'POST', body: form });
+  },
 
   admin: {
     users: () => request<{ users: PublicUser[] }>('/admin/api/users'),

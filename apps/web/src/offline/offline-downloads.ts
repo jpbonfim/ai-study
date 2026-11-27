@@ -1,10 +1,10 @@
 import type { SubjectView } from '@ai-study/server/api-types';
 import { NetworkError } from '../api/transport';
-import type { DownloadProgress, OfflineLibrary } from './offline-library';
+import type { CopyRef, DownloadProgress, OfflineLibrary } from './offline-library';
 
 export type DownloadStatus = { state: 'downloading'; progress: DownloadProgress } | { state: 'error'; message: string };
 
-/** Status per subject key (`<owner>/<slug>`); subjects without a status are idle. */
+/** Status per subject of the signed-in profile (`<owner>/<slug>`); subjects without a status are idle. */
 export type DownloadStatuses = Readonly<Record<string, DownloadStatus>>;
 
 export const offlineKey = (subject: Pick<SubjectView, 'ownerUserId' | 'slug'>) =>
@@ -46,9 +46,10 @@ export class OfflineDownloads {
     }
   }
 
-  async remove(subject: Pick<SubjectView, 'ownerUserId' | 'slug'>): Promise<void> {
-    await this.library.remove(subject.ownerUserId, subject.slug);
-    this.setStatus(offlineKey(subject), null);
+  /** Removes a copy of any profile from the device. */
+  async remove(copy: CopyRef): Promise<void> {
+    await this.library.remove(copy);
+    this.setStatus(offlineKey(copy), null);
     this.onLibraryChange();
   }
 

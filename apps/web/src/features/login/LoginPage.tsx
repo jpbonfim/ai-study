@@ -22,6 +22,13 @@ export function LoginPage() {
   const session = useSessionQuery();
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<SubmitState>('idle');
+  // The Android app signs in to a server the user chooses (self-hosted); the website to its own.
+  const serverChoice = authClient().serverChoice;
+  const [server, setServer] = useState(() => serverChoice?.lastServer() ?? '');
+  const [username, setUsername] = useState('');
+  const recentAccounts = serverChoice?.recentAccounts() ?? [];
+  // First sign-in on the device: the server comes first.
+  const focusServer = Boolean(serverChoice) && !serverChoice?.lastServer();
 
   // Already signed in when arriving here (not when this page just signed the user in).
   if (session.data && state !== 'success') return <Navigate to="/" replace />;
@@ -32,7 +39,11 @@ export function LoginPage() {
     setError(null);
     setState('submitting');
     try {
-      const result = await authClient().signIn(String(form.get('username') ?? ''), String(form.get('password') ?? ''));
+      const result = await authClient().signIn({
+        username: String(form.get('username') ?? ''),
+        password: String(form.get('password') ?? ''),
+        server: serverChoice ? String(form.get('server') ?? '') : undefined,
+      });
       if (result.ok) {
         setState('success');
         await queryClient.resetQueries({ queryKey: SESSION_QUERY_KEY });
@@ -85,6 +96,54 @@ export function LoginPage() {
           <form id="login-form" className="space-y-5" method="POST" action="/api/login" onSubmit={onSubmit}>
             <input type="hidden" name="redirect" id="redirect-input" value={redirect} />
 
+            {serverChoice && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="server"
+                  className="block sans-ui text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider"
+                >
+                  Servidor
+                </label>
+                <input
+                  type="text"
+                  inputMode="url"
+                  id="server"
+                  name="server"
+                  required
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoComplete="url"
+                  // biome-ignore lint/a11y/noAutofocus: the login page exists to type credentials.
+                  autoFocus={focusServer}
+                  placeholder="https://estudos.exemplo.com"
+                  value={server}
+                  onChange={(e) => setServer(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+                {recentAccounts.length > 0 && (
+                  <fieldset className="flex flex-wrap gap-1.5 pt-1 border-0 p-0 m-0">
+                    <legend className="sr-only">Contas usadas neste aparelho</legend>
+                    {recentAccounts.map((account) => (
+                      <button
+                        key={`${account.server}|${account.username}`}
+                        type="button"
+                        className="sans-ui px-2 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-page)] hover:border-[var(--accent)] text-[11px] text-[var(--text-secondary)] cursor-pointer"
+                        title={`Preencher ${account.displayName} em ${account.server}`}
+                        onClick={() => {
+                          setServer(account.server);
+                          setUsername(account.username);
+                          document.getElementById('password')?.focus();
+                        }}
+                      >
+                        {account.username}@{new URL(account.server).host}
+                      </button>
+                    ))}
+                  </fieldset>
+                )}
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <label
                 htmlFor="username"
@@ -98,9 +157,12 @@ export function LoginPage() {
                 name="username"
                 required
                 // biome-ignore lint/a11y/noAutofocus: the login page exists to type credentials.
-                autoFocus
+                autoFocus={!focusServer}
                 autoComplete="username"
+                autoCapitalize="none"
                 placeholder="seu.usuario"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 className={INPUT_CLASS}
               />
             </div>

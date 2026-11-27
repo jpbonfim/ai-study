@@ -1,10 +1,10 @@
 /**
  * How the app reaches the API. The website talks to its own origin with the session cookie; the
- * Android app runs on a local origin and sends a bearer token to the configured server instead.
+ * Android app runs on a local origin and sends a bearer token to the server the user signed in to.
  */
 export interface ApiTransport {
-  /** Origin of the API, without a trailing slash (`''` = same origin as the page). */
-  baseUrl: string;
+  /** Origin of the API (`''` = same origin as the page); read per request, it can change at runtime. */
+  baseUrl(): string;
   /** Credentials mode of fetch(): cookies only make sense on the same origin. */
   credentials: RequestCredentials;
   /** Adds the credentials of the current user to a request (no-op for cookie sessions). */
@@ -12,7 +12,7 @@ export interface ApiTransport {
 }
 
 const sameOriginTransport: ApiTransport = {
-  baseUrl: '',
+  baseUrl: () => '',
   credentials: 'same-origin',
   authorize: () => undefined,
 };
@@ -20,7 +20,7 @@ const sameOriginTransport: ApiTransport = {
 let transport: ApiTransport = sameOriginTransport;
 
 export function configureApiTransport(next: ApiTransport): void {
-  transport = { ...next, baseUrl: next.baseUrl.replace(/\/+$/, '') };
+  transport = next;
 }
 
 export function currentTransport(): ApiTransport {
@@ -29,7 +29,7 @@ export function currentTransport(): ApiTransport {
 
 /** Absolute (or same-origin) URL of an API path such as `/api/session`. */
 export function apiUrl(path: string): string {
-  return `${transport.baseUrl}${path}`;
+  return `${transport.baseUrl().replace(/\/+$/, '')}${path}`;
 }
 
 /** The request never reached the server (offline, DNS failure, server down, CORS refusal). */

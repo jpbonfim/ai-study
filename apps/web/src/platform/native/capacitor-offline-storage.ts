@@ -8,7 +8,7 @@ const directory = Directory.Data;
 
 const fullPath = (path: string) => `${ROOT}/${path}`;
 
-/** Browsers only render an SVG `<img>` from a blob typed as SVG. */
+/** Browsers only render an SVG `<img>` from a blob typed as SVG; other archive files are opaque. */
 const IMAGE_TYPES: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -39,19 +39,22 @@ async function exists(path: string): Promise<boolean> {
 }
 
 /**
- * Directories already created in this session. Downloads write many files of the same folder in
- * parallel, and concurrent recursive writes race to create it ("directory already exists"), so
- * each folder is created once, up front.
+ * Directories already created in this session. Downloads write many files in parallel, and
+ * concurrent recursive creations of folders sharing ancestors race ("directory already exists"),
+ * so folders are created one at a time, each once.
  */
 const createdDirs = new Map<string, Promise<void>>();
+let creationQueue: Promise<unknown> = Promise.resolve();
 
 function ensureParentDir(path: string): Promise<void> {
   const dir = path.slice(0, path.lastIndexOf('/'));
   let created = createdDirs.get(dir);
   if (!created) {
-    created = Filesystem.mkdir({ path: dir, directory, recursive: true }).catch(async (err: unknown) => {
-      if (!(await exists(dir))) throw err;
+    created = creationQueue.then(async () => {
+      if (await exists(dir)) return;
+      await Filesystem.mkdir({ path: dir, directory, recursive: true });
     });
+    creationQueue = created.catch(() => undefined);
     createdDirs.set(dir, created);
     created.catch(() => createdDirs.delete(dir));
   }
@@ -75,6 +78,16 @@ export const capacitorOfflineStorage: OfflineStorage = {
     }
   },
 
+  async readBinary(path) {
+    try {
+      const { data } = await Filesystem.readFile({ path: fullPath(path), directory });
+      if (typeof data !== 'string') return data;
+      return await (await fetch(`data:${imageType(path)};base64,${data}`)).blob();
+    } catch {
+      return null;
+    }
+  },
+
   async writeText(path, text) {
     await writeFile(path, text, Encoding.UTF8);
   },
@@ -91,9 +104,9 @@ export const capacitorOfflineStorage: OfflineStorage = {
       return Capacitor.convertFileSrc(uri);
     }
     // Native bundle running in a desktop browser (development): files live in IndexedDB.
-    const { data } = await Filesystem.readFile({ path: fullPath(path), directory });
+    const blob = await capacitorOfflineStorage.readBinary(path);
+    if (!blob) return null;
     const type = imageType(path);
-    const blob = typeof data === 'string' ? await (await fetch(`data:${type};base64,${data}`)).blob() : data;
     return URL.createObjectURL(blob.type === type ? blob : new Blob([blob], { type }));
   },
 

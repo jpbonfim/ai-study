@@ -7,8 +7,10 @@ import { subjectsQueryOptions } from '../../content/queries';
 import { usePageChrome } from '../../lib/page-chrome';
 import { offlineKey } from '../../offline/offline-downloads';
 import type { OfflineSubjectEntry } from '../../offline/offline-library';
+import { offlineServices } from '../../offline/offline-services';
 import { OfflineNotice } from './OfflineNotice';
-import { formatBytes, formatSyncDate, useOfflineEntries, useOfflineSubject } from './use-offline';
+import { UploadCopies } from './UploadCopies';
+import { formatBytes, formatSyncDate, useAllCopies, useOfflineEntries, useOfflineSubject } from './use-offline';
 
 const ACTION_CLASS =
   'sans-ui px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
@@ -70,7 +72,8 @@ function SubjectRow({ subject }: { subject: SubjectView }) {
             disabled={downloading}
             onClick={() => {
               if (window.confirm(`Remover a cópia offline de "${subject.name}" deste aparelho?`)) {
-                void services.downloads.remove(subject);
+                const profile = services.currentProfile();
+                if (profile) void services.downloads.remove({ ...subject, profile });
               }
             }}
           >
@@ -100,7 +103,10 @@ export function OfflinePage({ session }: { session: SessionInfo }) {
     () => mergeSubjects(subjectsQuery.data ? [...subjectsQuery.data.own, ...subjectsQuery.data.shared] : [], entries),
     [subjectsQuery.data, entries],
   );
-  const usedBytes = entries.reduce((sum, e) => sum + e.bytes, 0);
+  const allCopies = useAllCopies();
+  const services = offlineServices();
+  const profile = services?.currentProfile() ?? null;
+  const usedBytes = allCopies.reduce((sum, e) => sum + e.bytes, 0);
 
   return (
     <div className="max-w-3xl mx-auto space-y-8">
@@ -111,7 +117,9 @@ export function OfflinePage({ session }: { session: SessionInfo }) {
               &larr; Voltar à Biblioteca
             </Link>
             <span className="text-[var(--text-muted)]">•</span>
-            <span className="text-[var(--text-secondary)] font-mono">@{session.user.username}</span>
+            <span className="text-[var(--text-secondary)] font-mono truncate">
+              {profile ? `${profile.username}@${new URL(profile.server).host}` : `@${session.user.username}`}
+            </span>
           </div>
           <h1 className="font-serif text-3xl font-bold text-[var(--text-primary)]">Matérias Offline</h1>
         </div>
@@ -122,8 +130,15 @@ export function OfflinePage({ session }: { session: SessionInfo }) {
 
       <p className="font-serif text-sm text-[var(--text-secondary)] italic">
         Matérias baixadas abrem sem internet, com resumos, questões e figuras. Elas são atualizadas sozinhas quando o
-        app abre conectado, ou pelo botão Atualizar. Espaço usado neste aparelho: {formatBytes(usedBytes)}.
+        app abre conectado, ou pelo botão Atualizar. Espaço usado neste aparelho (todas as contas):{' '}
+        {formatBytes(usedBytes)}. Para usar outra conta ou servidor, saia em{' '}
+        <Link to="/conta" className="text-[var(--accent)] not-italic font-semibold hover:underline">
+          Minha Conta
+        </Link>
+        ; as cópias continuam no aparelho.
       </p>
+
+      <h2 className="font-serif text-xl font-bold text-[var(--text-primary)]">Nesta conta</h2>
 
       {subjectsQuery.isPending && entries.length === 0 ? (
         <p className="sans-ui text-sm text-[var(--text-muted)]">Carregando matérias…</p>
@@ -138,6 +153,8 @@ export function OfflinePage({ session }: { session: SessionInfo }) {
           ))}
         </ul>
       )}
+
+      {services && profile && <UploadCopies copies={allCopies} services={services} current={profile} />}
     </div>
   );
 }

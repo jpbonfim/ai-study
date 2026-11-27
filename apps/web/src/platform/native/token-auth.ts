@@ -2,33 +2,68 @@ import type { TokenLogin } from '@ai-study/server/api-types';
 import { ApiError, api } from '../../api/client';
 import { NetworkError } from '../../api/transport';
 import type { AuthClient } from '../../app/auth';
-import type { DeviceCredentials } from './device-credentials';
+import type { DeviceAccounts } from './device-accounts';
 
 /**
- * Sessions of the Android app: a bearer token obtained from `POST /api/auth/token`. Without
- * network the last confirmed session is used, so downloaded subjects stay readable offline; a
- * 401 from the server (expired or revoked session) signs the user out of the device.
+ * Canonical form of a server address typed by the user: its origin (`https://` when no scheme is
+ * given). The API lives at the server root, so any path is dropped. Null when not an address.
  */
-export function createTokenAuthClient(credentials: DeviceCredentials): AuthClient {
+export function normalizeServerUrl(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+function unreachableMessage(server: string): string {
+  const hint = server.startsWith('http://')
+    ? ' Servidores sem HTTPS só funcionam em builds com CAP_ALLOW_CLEARTEXT=true; prefira https://.'
+    : '';
+  return `Não foi possível conectar a ${server}. Confira o endereço e se o servidor está no ar.${hint}`;
+}
+
+/**
+ * Sessions of the Android app: the user chooses the server at sign-in and gets a bearer token from
+ * its `POST /api/auth/token`. Without network the last confirmed session is used, so downloaded
+ * subjects stay readable offline; a 401 (expired or revoked session) signs the device out.
+ */
+export function createTokenAuthClient(accounts: DeviceAccounts): AuthClient {
   return {
     async session() {
-      if (!credentials.token) throw new ApiError(401, 'Sessão não iniciada neste aparelho.');
+      const active = accounts.active;
+      if (!active) throw new ApiError(401, 'Nenhuma conta conectada neste aparelho.');
       try {
         const session = await api.session();
-        await credentials.rememberSession(session);
+        await accounts.confirmSession(session);
         return session;
       } catch (err) {
-        if (err instanceof NetworkError && credentials.lastSession) return credentials.lastSession;
-        if (err instanceof ApiError && err.status === 401) await credentials.clear();
+        if (err instanceof NetworkError && active.session) return active.session;
+        if (err instanceof ApiError && err.status === 401) await accounts.signOut();
         throw err;
       }
     },
 
-    async signIn(username, password) {
-      const res = await api.tokenLogin(username, password);
-      const data = (await res.json().catch(() => ({}))) as Partial<TokenLogin> & { error?: string };
+    async signIn({ server: typedServer = '', username, password }) {
+      const server = normalizeServerUrl(typedServer);
+      if (!server) return { ok: false, error: 'Informe o endereço do servidor (ex.: https://estudos.exemplo.com).' };
+      let res: Response;
+      try {
+        res = await fetch(`${server}/api/auth/token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({ username, password }),
+        });
+      } catch {
+        return { ok: false, error: unreachableMessage(server) };
+      }
+      const data = (await res.json().catch(() => null)) as (Partial<TokenLogin> & { error?: string }) | null;
+      if (!data) return { ok: false, error: `${server} não respondeu como um servidor do Caderno de Estudos.` };
       if (!res.ok || !data.token) return { ok: false, error: data.error || '' };
-      await credentials.saveToken(data.token);
+      await accounts.signIn(server, data.token);
       return { ok: true };
     },
 
@@ -39,8 +74,14 @@ export function createTokenAuthClient(credentials: DeviceCredentials): AuthClien
         // Offline: the session expires on the server by itself; the device forgets it now.
         if (!(err instanceof NetworkError)) throw err;
       } finally {
-        await credentials.clear();
+        await accounts.signOut();
       }
+    },
+
+    serverChoice: {
+      lastServer: () => accounts.lastServer,
+      recentAccounts: () => accounts.known,
+      currentServer: () => accounts.active?.server ?? null,
     },
   };
 }

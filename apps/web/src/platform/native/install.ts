@@ -6,57 +6,59 @@ import { remoteContentSource, setContentSource } from '../../content/content-sou
 import { observeDeferredMedia } from '../../content/deferred-media';
 import { createOfflineFirstSource } from '../../offline/offline-content-source';
 import { OfflineDownloads } from '../../offline/offline-downloads';
-import { OfflineLibrary } from '../../offline/offline-library';
+import { OfflineLibrary, type OfflineProfile, profileKey } from '../../offline/offline-library';
 import { setOfflineServices } from '../../offline/offline-services';
+import { SubjectUploader } from '../../offline/subject-upload';
 import { capacitorOfflineStorage } from './capacitor-offline-storage';
-import { DeviceCredentials } from './device-credentials';
-import { fetchMedia, RemoteMediaLoader } from './remote-media';
+import { DeviceAccounts } from './device-accounts';
+import { fetchSubjectFile, RemoteMediaLoader } from './remote-media';
 import { installSystemUi } from './system-ui';
 import { createTokenAuthClient } from './token-auth';
 
 /** Downloaded subjects older than this are updated in the background when the app opens online. */
 const OFFLINE_REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
 
-/** Server the app talks to, fixed at build time (`VITE_API_BASE_URL`, see apps/mobile/README.md). */
-function apiBaseUrl(): string {
-  const url = import.meta.env.VITE_API_BASE_URL;
-  if (!url) throw new Error('VITE_API_BASE_URL não definido no build do app.');
-  return url;
-}
-
 /**
- * Replaces the website's platform services with the Android app's: token authentication against
- * the configured server, offline copies of subjects read before the server, figures loaded with
- * the token, system bars and back button. Runs before the first render.
+ * Replaces the website's platform services with the Android app's: sign-in to a self-hosted
+ * server chosen by the user (token kept on the device), offline copies of subjects read before
+ * the server, uploads of copies to the signed-in account, figures loaded with the token, system
+ * bars and back button. Runs before the first render.
  */
 export async function installNativePlatform(): Promise<void> {
-  const credentials = await DeviceCredentials.load();
+  const accounts = await DeviceAccounts.load();
   configureApiTransport({
-    baseUrl: apiBaseUrl(),
+    baseUrl: () => accounts.active?.server ?? '',
     credentials: 'omit',
     authorize: (headers) => {
-      if (credentials.token) headers.set('Authorization', `Bearer ${credentials.token}`);
+      const token = accounts.active?.token;
+      if (token) headers.set('Authorization', `Bearer ${token}`);
     },
   });
-  setAuthClient(createTokenAuthClient(credentials));
+  setAuthClient(createTokenAuthClient(accounts));
 
-  const currentUserId = () => credentials.lastSession?.user.id ?? null;
+  const currentProfile = (): OfflineProfile | null => {
+    const active = accounts.active;
+    if (!active?.session) return null;
+    const { id, username, displayName } = active.session.user;
+    return { key: profileKey(active.server, id), server: active.server, userId: id, username, displayName };
+  };
   const library = new OfflineLibrary(
     capacitorOfflineStorage,
     {
       notebook: (slug, ownerId) => api.notebook(slug, ownerId),
       chapter: api.chapter,
       question: api.question,
-      mediaIndex: api.subjectMedia,
-      media: fetchMedia,
+      fileIndex: api.subjectFiles,
+      file: fetchSubjectFile,
     },
-    currentUserId,
+    currentProfile,
   );
   const downloads = new OfflineDownloads(library, () => {
     void queryClient.invalidateQueries({ queryKey: ['offline-library'] });
     void queryClient.invalidateQueries({ queryKey: ['notebook'] });
   });
-  setOfflineServices({ library, downloads });
+  const uploader = new SubjectUploader(library, { status: api.syncStatus, push: api.syncPush });
+  setOfflineServices({ library, downloads, uploader, currentProfile });
 
   const remoteMedia = new RemoteMediaLoader();
   setContentSource(
@@ -64,7 +66,7 @@ export async function installNativePlatform(): Promise<void> {
       remote: remoteContentSource,
       library,
       remoteMedia: (ref) => remoteMedia.load(ref),
-      currentUserId,
+      currentUserId: () => currentProfile()?.userId ?? null,
     }),
   );
   observeDeferredMedia();
@@ -75,7 +77,7 @@ export async function installNativePlatform(): Promise<void> {
 
   installSystemUi();
 
-  if (navigator.onLine && credentials.token) {
+  if (navigator.onLine && accounts.active) {
     void downloads.refreshStale(OFFLINE_REFRESH_AFTER_MS).catch(() => undefined);
   }
 }

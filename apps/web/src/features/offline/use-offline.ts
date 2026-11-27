@@ -2,19 +2,31 @@ import type { SubjectView } from '@ai-study/server/api-types';
 import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { type DownloadStatus, type DownloadStatuses, offlineKey } from '../../offline/offline-downloads';
-import type { OfflineSubjectEntry } from '../../offline/offline-library';
+import type { OfflineCopy, OfflineSubjectEntry } from '../../offline/offline-library';
 import { type OfflineServices, offlineServices } from '../../offline/offline-services';
 
 const NO_STATUSES: DownloadStatuses = {};
 const noop = () => () => undefined;
 
-/** Subjects copied to the device (empty on the website). */
+/** Subjects copied to the device for the signed-in profile (empty on the website). */
 export function useOfflineEntries(): OfflineSubjectEntry[] {
   const services = offlineServices();
   return (
     useQuery({
       queryKey: ['offline-library'],
       queryFn: () => services?.library.list() ?? [],
+      enabled: services !== null,
+    }).data ?? []
+  );
+}
+
+/** Copies of every profile (server + user) on the device. */
+export function useAllCopies(): OfflineCopy[] {
+  const services = offlineServices();
+  return (
+    useQuery({
+      queryKey: ['offline-library', 'all'],
+      queryFn: () => services?.library.listAll() ?? [],
       enabled: services !== null,
     }).data ?? []
   );
