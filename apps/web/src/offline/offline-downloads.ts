@@ -46,6 +46,14 @@ export class OfflineDownloads {
     }
   }
 
+  /**
+   * Downloads several subjects one at a time, sparing the server and the device's memory. A
+   * failure is recorded in that subject's status and the others still download.
+   */
+  async downloadAll(subjects: readonly SubjectView[]): Promise<void> {
+    for (const subject of subjects) await this.download(subject);
+  }
+
   /** Removes a copy of any profile from the device. */
   async remove(copy: CopyRef): Promise<void> {
     await this.library.remove(copy);
