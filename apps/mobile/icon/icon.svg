@@ -1,0 +1,25 @@
+<!--
+  App icon source (Android adaptive icon canvas: 108 x 108; the launcher masks it and shows about the
+  central 72 x 72, keep the artwork inside the 66-unit safe circle). Mirrored by
+  android/app/src/main/res/drawable/ic_launcher_foreground.xml and values/ic_launcher_background.xml;
+  the legacy PNGs (mipmap-*/ic_launcher*.png, Android 7) are rendered from this file. The website
+  favicon (apps/web/public/favicon.svg) uses the same artwork, enlarged.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <rect id="background" width="108" height="108" fill="#8B3A2B"/>
+  <!-- Scaled about the artwork center (54, 58) and moved to the canvas center. -->
+  <g id="foreground" transform="translate(54 54) scale(0.95) translate(-54 -58)">
+    <!-- Cover behind the pages -->
+    <path fill="#5C2116" d="M54,45 C47,41 38,40 28,41 L28,75 C38,74 47,75 54,79 C61,75 70,74 80,75 L80,41 C70,40 61,41 54,45 Z"/>
+    <!-- Pages -->
+    <path fill="#FBF8F2" d="M54,41 C48,37 40,36 31,37 L31,72 C40,71 48,72 54,76 Z"/>
+    <path fill="#F1E8DA" d="M54,41 C60,37 68,36 77,37 L77,72 C68,71 60,72 54,76 Z"/>
+    <!-- Lines of text -->
+    <path fill="none" stroke="#D8C8B0" stroke-width="1.8" stroke-linecap="round"
+          d="M36,45 L49,46.5 M36,51 L49,52.5 M36,57 L49,58.5 M36,63 L45,64"/>
+    <path fill="none" stroke="#D2BFA4" stroke-width="1.8" stroke-linecap="round"
+          d="M59,52.5 L72,51 M59,58.5 L72,57 M59,64.5 L68,63.5"/>
+    <!-- Bookmark ribbon -->
+    <path fill="#E0A43A" d="M62,38.4 L68,37.4 L68,49 L65,46.2 L62,49 Z"/>
+  </g>
+</svg>

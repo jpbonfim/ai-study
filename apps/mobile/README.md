@@ -126,12 +126,18 @@ cd apps/web && WEB_PORT=5180 npx vite --mode native
 
 ## Ícone e tela de abertura
 
-O projeto usa os ícones padrão do Capacitor. Para gerar os do app a partir de uma imagem
-quadrada de 1024 px (`apps/mobile/assets/icon.png`, e opcionalmente `splash.png`):
+O ícone (livro aberto com marcador, nas cores do tema Papel) tem como fonte `icon/icon.svg`, no
+canvas de 108 × 108 dos ícones adaptativos do Android. Ele é usado em três lugares, que precisam
+continuar iguais ao SVG quando o desenho mudar:
 
-```bash
-cd apps/mobile && npx @capacitor/assets generate --android
-```
+- `android/app/src/main/res/drawable/ic_launcher_foreground.xml`: a frente do ícone adaptativo
+  (Android 8+), um VectorDrawable com os mesmos `pathData` do SVG;
+- `android/app/src/main/res/values/ic_launcher_background.xml`: a cor de fundo (`#8B3A2B`);
+- `android/app/src/main/res/mipmap-*/ic_launcher.png` e `ic_launcher_round.png` (Android 7): o
+  centro de 72 × 72 do SVG recortado em quadrado arredondado e em círculo, com 48, 72, 96, 144 e
+  192 px (mdpi a xxxhdpi), gerados com qualquer conversor de SVG (Inkscape, navegador...).
+
+A tela de abertura (`drawable*/splash.png`) ainda é a padrão do Capacitor.
 
 ## Limitações conhecidas
 

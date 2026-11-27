@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foreground of the adaptive launcher icon: same artwork as apps/mobile/icon/icon.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Scaled about the artwork center (54, 58) and moved to the canvas center. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="58"
+        android:scaleX="0.95"
+        android:scaleY="0.95"
+        android:translateY="-4">
+        <!-- Cover behind the pages -->
+        <path
+            android:fillColor="#5C2116"
+            android:pathData="M54,45 C47,41 38,40 28,41 L28,75 C38,74 47,75 54,79 C61,75 70,74 80,75 L80,41 C70,40 61,41 54,45 Z" />
+        <!-- Pages -->
+        <path
+            android:fillColor="#FBF8F2"
+            android:pathData="M54,41 C48,37 40,36 31,37 L31,72 C40,71 48,72 54,76 Z" />
+        <path
+            android:fillColor="#F1E8DA"
+            android:pathData="M54,41 C60,37 68,36 77,37 L77,72 C68,71 60,72 54,76 Z" />
+        <!-- Lines of text -->
+        <path
+            android:pathData="M36,45 L49,46.5 M36,51 L49,52.5 M36,57 L49,58.5 M36,63 L45,64"
+            android:strokeWidth="1.8"
+            android:strokeColor="#D8C8B0"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M59,52.5 L72,51 M59,58.5 L72,57 M59,64.5 L68,63.5"
+            android:strokeWidth="1.8"
+            android:strokeColor="#D2BFA4"
+            android:strokeLineCap="round" />
+        <!-- Bookmark ribbon -->
+        <path
+            android:fillColor="#E0A43A"
+            android:pathData="M62,38.4 L68,37.4 L68,49 L65,46.2 L62,49 Z" />
+    </group>
+</vector>
