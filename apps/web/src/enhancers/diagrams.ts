@@ -568,8 +568,8 @@ export async function initDiagrams(): Promise<void> {
 
   const mermaid = await getMermaid();
 
-  const currentTheme =
-    document.documentElement.getAttribute('data-theme') || localStorage.getItem('study_theme') || 'paper';
+  // The applied theme (`auto` already resolved), set on <html> before the first paint.
+  const currentTheme = document.documentElement.getAttribute('data-theme') || 'paper';
   const isDark = currentTheme === 'dark' || currentTheme === 'oled';
   const isOled = currentTheme === 'oled';
 

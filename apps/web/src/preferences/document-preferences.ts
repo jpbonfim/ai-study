@@ -1,6 +1,15 @@
 import { readItem, STORAGE_KEYS } from './storage';
 
+/** Color theme applied to the page. */
 export type ThemeName = 'paper' | 'dark' | 'oled';
+
+/** Theme the user picked: a fixed one, or `auto` to follow the device's light/dark setting. */
+export type ThemePreference = ThemeName | 'auto';
+
+const THEME_PREFERENCES: readonly string[] = ['auto', 'paper', 'dark', 'oled'] satisfies ThemePreference[];
+
+/** Media query of the device's dark mode, followed by the `auto` theme. */
+export const SYSTEM_DARK_QUERY = '(prefers-color-scheme: dark)';
 
 /**
  * Which preferences a page applies. Reading pages apply everything; account/admin/login pages
@@ -21,21 +30,36 @@ const READER_PROPERTIES = [
   '--katex-min-font-size',
 ] as const;
 
-export function readTheme(): ThemeName {
+export function readThemePreference(): ThemePreference {
   const saved = readItem(STORAGE_KEYS.theme);
-  return saved === 'dark' || saved === 'oled' ? saved : 'paper';
+  return saved && THEME_PREFERENCES.includes(saved) ? (saved as ThemePreference) : 'paper';
 }
 
+/** Theme to apply for a preference: `auto` is the dark theme in dark mode and paper otherwise. */
+export function resolveTheme(preference: ThemePreference, systemPrefersDark: boolean): ThemeName {
+  if (preference !== 'auto') return preference;
+  return systemPrefersDark ? 'dark' : 'paper';
+}
+
+export function systemPrefersDark(): boolean {
+  return window.matchMedia(SYSTEM_DARK_QUERY).matches;
+}
+
+/**
+ * Marks `<html>` with the applied theme: the classes the styles use, and `data-theme`, which
+ * observers (such as the Mermaid diagrams) watch to re-render. It only changes when the theme does.
+ */
 export function applyThemeClasses(root: HTMLElement, theme: ThemeName): void {
   root.classList.remove('theme-paper', 'theme-dark', 'theme-oled', 'dark');
   if (theme === 'oled') root.classList.add('dark', 'theme-oled');
   else if (theme === 'dark') root.classList.add('dark', 'theme-dark');
   else root.classList.add('theme-paper');
+  if (root.getAttribute('data-theme') !== theme) root.setAttribute('data-theme', theme);
 }
 
 /** Applies the saved theme and (for reading pages) the saved reading preferences to `<html>`. */
 export function applyDocumentPreferences(root: HTMLElement, scope: PreferenceScope): void {
-  applyThemeClasses(root, readTheme());
+  applyThemeClasses(root, resolveTheme(readThemePreference(), systemPrefersDark()));
 
   if (scope === 'theme-only') {
     for (const property of READER_PROPERTIES) root.style.removeProperty(property);

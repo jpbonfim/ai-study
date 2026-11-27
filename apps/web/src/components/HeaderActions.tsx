@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { ThemeName } from '../preferences/document-preferences';
+import type { ThemePreference } from '../preferences/document-preferences';
 import { useTheme } from '../preferences/theme';
-
-const THEME_TITLES: Record<ThemeName, string> = {
-  paper: 'Tema: Papel / Sépia',
-  dark: 'Tema: Escuro',
-  oled: 'Tema: Preto OLED',
-};
 
 /** Theme dropdowns are mutually exclusive across the page: opening one closes the others. */
 const CLOSE_MENUS_EVENT = 'study-close-theme-menus';
@@ -50,15 +44,44 @@ function EclipseIcon({ className }: { className: string }) {
   );
 }
 
-const THEME_OPTIONS: { value: ThemeName; label: string; icon: (cls: string) => React.ReactNode }[] = [
-  { value: 'paper', label: 'Papel / Sépia', icon: (cls) => <SunIcon className={`${cls} text-[#b45309]`} /> },
-  { value: 'dark', label: 'Escuro', icon: (cls) => <MoonIcon className={`${cls} text-[#58a6ff]`} /> },
-  { value: 'oled', label: 'Preto OLED', icon: (cls) => <EclipseIcon className={`${cls} text-[#e5b378]`} /> },
-];
+/** A phone whose screen is half light, half dark: the theme follows the device. */
+function DeviceThemeIcon({ className }: { className: string }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" strokeWidth="2" />
+      <circle cx="12" cy="12" r="3.5" strokeWidth="1.6" />
+      <path d="M12 8.5a3.5 3.5 0 0 1 0 7z" fill="currentColor" />
+    </svg>
+  );
+}
+
+interface ThemeOption {
+  label: string;
+  /** Tooltip of the theme button while this theme is selected. */
+  title: string;
+  Icon: (props: { className: string }) => React.ReactNode;
+  /** Color of the icon in the menu (the theme button uses the accent color). */
+  iconColor: string;
+}
+
+const THEME_OPTIONS: Record<ThemePreference, ThemeOption> = {
+  auto: {
+    label: 'Automático',
+    title: 'Tema: Automático (segue o aparelho)',
+    Icon: DeviceThemeIcon,
+    iconColor: 'text-[var(--text-secondary)]',
+  },
+  paper: { label: 'Papel / Sépia', title: 'Tema: Papel / Sépia', Icon: SunIcon, iconColor: 'text-[#b45309]' },
+  dark: { label: 'Escuro', title: 'Tema: Escuro', Icon: MoonIcon, iconColor: 'text-[#58a6ff]' },
+  oled: { label: 'Preto OLED', title: 'Tema: Preto OLED', Icon: EclipseIcon, iconColor: 'text-[#e5b378]' },
+};
+
+const THEME_MENU_ORDER: readonly ThemePreference[] = ['auto', 'paper', 'dark', 'oled'];
 
 /** Round theme button with its dropdown, the settings gear and the sidebar close (X) button. */
 export function HeaderActions({ onCloseSidebar }: { onCloseSidebar?: () => void }) {
   const { theme, setTheme } = useTheme();
+  const current = THEME_OPTIONS[theme];
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -77,8 +100,8 @@ export function HeaderActions({ onCloseSidebar }: { onCloseSidebar?: () => void 
         <button
           type="button"
           className="theme-dropdown-trigger w-8 h-8 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center cursor-pointer shadow-xs"
-          aria-label={THEME_TITLES[theme]}
-          title={THEME_TITLES[theme]}
+          aria-label={current.title}
+          title={current.title}
           onClick={(e) => {
             e.stopPropagation();
             const willOpen = !menuOpen;
@@ -86,9 +109,7 @@ export function HeaderActions({ onCloseSidebar }: { onCloseSidebar?: () => void 
             setMenuOpen(willOpen);
           }}
         >
-          <SunIcon className="theme-icon-paper w-4 h-4 text-[var(--accent)] shrink-0" />
-          <MoonIcon className="theme-icon-dark w-4 h-4 text-[var(--accent)] shrink-0" />
-          <EclipseIcon className="theme-icon-oled w-4 h-4 text-[var(--accent)] shrink-0" />
+          <current.Icon className="w-4 h-4 text-[var(--accent)] shrink-0" />
         </button>
 
         <div
@@ -97,24 +118,25 @@ export function HeaderActions({ onCloseSidebar }: { onCloseSidebar?: () => void 
           <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] mb-1">
             Tema
           </div>
-          {THEME_OPTIONS.map((option) => {
-            const active = option.value === theme;
+          {THEME_MENU_ORDER.map((value) => {
+            const option = THEME_OPTIONS[value];
+            const active = value === theme;
             return (
               <button
-                key={option.value}
+                key={value}
                 type="button"
-                data-theme-val={option.value}
+                data-theme-val={value}
                 className={`theme-opt-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer${
                   active ? ' font-semibold text-[var(--text-primary)] bg-[var(--bg-subtle)]' : ''
                 }`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setTheme(option.value);
+                  setTheme(value);
                   setMenuOpen(false);
                 }}
               >
                 <div className="flex items-center gap-2">
-                  {option.icon('w-3.5 h-3.5 shrink-0')}
+                  <option.Icon className={`w-3.5 h-3.5 shrink-0 ${option.iconColor}`} />
                   <span>{option.label}</span>
                 </div>
                 <span className={`theme-check text-[var(--accent)] font-bold ${active ? '' : 'hidden'}`}>✓</span>

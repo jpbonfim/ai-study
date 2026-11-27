@@ -1774,28 +1774,6 @@ html[data-code-theme="monokai"] .code-block-card pre,
 }
 
 /* ============================================================
-   ÍCONES DINÂMICOS DO SELETOR DE TEMA
-   ============================================================ */
-.theme-icon-paper,
-.theme-icon-dark,
-.theme-icon-oled {
-  display: none !important;
-}
-
-html.theme-paper .theme-icon-paper,
-:root:not(.dark):not(.theme-dark):not(.theme-oled) .theme-icon-paper {
-  display: block !important;
-}
-
-html.theme-dark .theme-icon-dark {
-  display: block !important;
-}
-
-html.theme-oled .theme-icon-oled {
-  display: block !important;
-}
-
-/* ============================================================
    REGRAS ESPECÍFICAS DE SUPERFÍCIE PARA TEMAS ESCUROS
    ============================================================ */
 

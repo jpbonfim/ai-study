@@ -101,6 +101,23 @@ test.describe('home', () => {
     await expect(page.locator('html')).toHaveClass(/dark/);
   });
 
+  test('the automatic theme follows the device and survives a reload', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/');
+    await page.locator('.theme-dropdown-trigger').click();
+    await page.locator('.theme-opt-btn[data-theme-val="auto"]').click();
+    await expect(page.locator('html')).toHaveClass(/theme-dark/);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('html')).toHaveClass(/theme-paper/);
+    await expect(page.locator('html')).not.toHaveClass(/(^|\s)dark(\s|$)/);
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/theme-paper/);
+    expect(await page.evaluate(() => localStorage.getItem('study_theme'))).toBe('auto');
+  });
+
   test('desktop sidebar collapses and re-opens', async ({ page }) => {
     await page.goto('/');
     await page.locator('.sidebar-close-btn').click();
